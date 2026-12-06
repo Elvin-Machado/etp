@@ -1,0 +1,13 @@
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+
+[tool.ruff.lint]
+# FastAPI's Depends/Query default-argument pattern triggers B008 by design.
+# int(round(...)) and explicit returns are kept for clarity/typing.
+ignore = ["B008", "PYI063", "RUF046", "SIM103"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-q"
