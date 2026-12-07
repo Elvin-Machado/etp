@@ -13,3 +13,130 @@ You should probably TRAIN this model on a down-stream task to be able to use it 
 2026-12-07 05:36:25,678 INFO epoch 1 step 600/982 loss 0.8319
 2026-12-07 05:36:52,188 INFO epoch 1 step 700/982 loss 0.7279
 2026-12-07 05:37:18,659 INFO epoch 1 step 800/982 loss 0.6459
+2026-12-07 05:37:45,050 INFO epoch 1 step 900/982 loss 0.5807
+2026-12-07 05:38:18,039 INFO epoch 1 done: {"precision": 0.971322849213691, "recall": 0.974025974025974, "f1": 0.9726725335803613, "epoch": 1, "loss": 0.5356098464372437, "seconds": 274.4}
+2026-12-07 05:38:18,039 INFO 
+                precision    recall  f1-score   support
+
+ customer_name      0.993     1.000     0.997       148
+          date      0.991     0.991     0.991       218
+     id_number      1.000     1.000     1.000        77
+invoice_number      0.972     0.986     0.979        71
+      subtotal      0.958     0.972     0.965       141
+    tax_amount      0.919     0.972     0.945       141
+  total_amount      0.969     0.901     0.934       141
+   vendor_name      0.972     0.979     0.975       141
+
+     micro avg      0.971     0.974     0.973      1078
+     macro avg      0.972     0.975     0.973      1078
+  weighted avg      0.972     0.974     0.973      1078
+
+2026-12-07 05:38:19,401 INFO saved best checkpoint (f1=0.9727) to /home/darklord/Documents/etp/backend/models/layoutlmv3-idp
+2026-12-07 05:38:46,152 INFO epoch 2 step 100/982 loss 0.0302
+2026-12-07 05:39:12,508 INFO epoch 2 step 200/982 loss 0.0267
+2026-12-07 05:39:38,861 INFO epoch 2 step 300/982 loss 0.0267
+2026-12-07 05:40:05,236 INFO epoch 2 step 400/982 loss 0.0243
+2026-12-07 05:40:31,589 INFO epoch 2 step 500/982 loss 0.0225
+2026-12-07 05:40:57,970 INFO epoch 2 step 600/982 loss 0.0207
+2026-12-07 05:41:24,346 INFO epoch 2 step 700/982 loss 0.0196
+2026-12-07 05:41:50,718 INFO epoch 2 step 800/982 loss 0.0193
+2026-12-07 05:42:17,093 INFO epoch 2 step 900/982 loss 0.0191
+2026-12-07 05:42:49,796 INFO epoch 2 done: {"precision": 0.9861623616236163, "recall": 0.9916512059369202, "f1": 0.9888991674375578, "epoch": 2, "loss": 0.018424882094613838, "seconds": 270.4}
+2026-12-07 05:42:49,796 INFO 
+                precision    recall  f1-score   support
+
+ customer_name      0.993     1.000     0.997       148
+          date      0.995     1.000     0.998       218
+     id_number      1.000     1.000     1.000        77
+invoice_number      0.972     0.986     0.979        71
+      subtotal      0.986     0.993     0.989       141
+    tax_amount      0.972     0.986     0.979       141
+  total_amount      0.986     0.986     0.986       141
+   vendor_name      0.979     0.979     0.979       141
+
+     micro avg      0.986     0.992     0.989      1078
+     macro avg      0.985     0.991     0.988      1078
+  weighted avg      0.986     0.992     0.989      1078
+
+2026-12-07 05:42:50,568 INFO saved best checkpoint (f1=0.9889) to /home/darklord/Documents/etp/backend/models/layoutlmv3-idp
+2026-12-07 05:43:17,298 INFO epoch 3 step 100/982 loss 0.0114
+2026-12-07 05:43:43,716 INFO epoch 3 step 200/982 loss 0.0088
+2026-12-07 05:44:10,137 INFO epoch 3 step 300/982 loss 0.0092
+2026-12-07 05:44:36,547 INFO epoch 3 step 400/982 loss 0.0089
+2026-12-07 05:45:02,942 INFO epoch 3 step 500/982 loss 0.0090
+2026-12-07 05:45:29,326 INFO epoch 3 step 600/982 loss 0.0086
+2026-12-07 05:45:55,716 INFO epoch 3 step 700/982 loss 0.0080
+2026-12-07 05:46:22,084 INFO epoch 3 step 800/982 loss 0.0079
+2026-12-07 05:46:48,464 INFO epoch 3 step 900/982 loss 0.0085
+2026-12-07 05:47:21,166 INFO epoch 3 done: {"precision": 0.9898148148148148, "recall": 0.9916512059369202, "f1": 0.9907321594068582, "epoch": 3, "loss": 0.008176285117523661, "seconds": 270.6}
+2026-12-07 05:47:21,166 INFO 
+                precision    recall  f1-score   support
+
+ customer_name      1.000     1.000     1.000       148
+          date      1.000     1.000     1.000       218
+     id_number      1.000     1.000     1.000        77
+invoice_number      0.972     0.986     0.979        71
+      subtotal      0.986     0.993     0.989       141
+    tax_amount      0.979     0.986     0.982       141
+  total_amount      0.986     0.979     0.982       141
+   vendor_name      0.986     0.986     0.986       141
+
+     micro avg      0.990     0.992     0.991      1078
+     macro avg      0.989     0.991     0.990      1078
+  weighted avg      0.990     0.992     0.991      1078
+
+2026-12-07 05:47:21,785 INFO saved best checkpoint (f1=0.9907) to /home/darklord/Documents/etp/backend/models/layoutlmv3-idp
+2026-12-07 05:47:48,488 INFO epoch 4 step 100/982 loss 0.0061
+2026-12-07 05:48:14,872 INFO epoch 4 step 200/982 loss 0.0046
+2026-12-07 05:48:41,259 INFO epoch 4 step 300/982 loss 0.0042
+2026-12-07 05:49:07,651 INFO epoch 4 step 400/982 loss 0.0045
+2026-12-07 05:49:34,023 INFO epoch 4 step 500/982 loss 0.0049
+2026-12-07 05:50:00,410 INFO epoch 4 step 600/982 loss 0.0054
+2026-12-07 05:50:26,814 INFO epoch 4 step 700/982 loss 0.0054
+2026-12-07 05:50:53,191 INFO epoch 4 step 800/982 loss 0.0051
+2026-12-07 05:51:19,587 INFO epoch 4 step 900/982 loss 0.0055
+2026-12-07 05:51:52,263 INFO epoch 4 done: {"precision": 0.9907149489322191, "recall": 0.9897959183673469, "f1": 0.9902552204176334, "epoch": 4, "loss": 0.005399123525110409, "seconds": 270.5}
+2026-12-07 05:51:52,263 INFO 
+                precision    recall  f1-score   support
+
+ customer_name      1.000     1.000     1.000       148
+          date      1.000     1.000     1.000       218
+     id_number      1.000     1.000     1.000        77
+invoice_number      0.972     0.986     0.979        71
+      subtotal      0.993     0.993     0.993       141
+    tax_amount      0.986     0.979     0.982       141
+  total_amount      0.986     0.979     0.982       141
+   vendor_name      0.979     0.979     0.979       141
+
+     micro avg      0.991     0.990     0.990      1078
+     macro avg      0.989     0.989     0.989      1078
+  weighted avg      0.991     0.990     0.990      1078
+
+2026-12-07 05:52:18,845 INFO epoch 5 step 100/982 loss 0.0052
+2026-12-07 05:52:45,223 INFO epoch 5 step 200/982 loss 0.0044
+2026-12-07 05:53:11,618 INFO epoch 5 step 300/982 loss 0.0041
+2026-12-07 05:53:38,008 INFO epoch 5 step 400/982 loss 0.0046
+2026-12-07 05:54:04,397 INFO epoch 5 step 500/982 loss 0.0045
+2026-12-07 05:54:30,790 INFO epoch 5 step 600/982 loss 0.0045
+2026-12-07 05:54:57,176 INFO epoch 5 step 700/982 loss 0.0046
+2026-12-07 05:55:23,559 INFO epoch 5 step 800/982 loss 0.0045
+2026-12-07 05:55:50,069 INFO epoch 5 step 900/982 loss 0.0043
+2026-12-07 05:56:22,793 INFO epoch 5 done: {"precision": 0.9916512059369202, "recall": 0.9916512059369202, "f1": 0.9916512059369202, "epoch": 5, "loss": 0.004177871155289387, "seconds": 270.5}
+2026-12-07 05:56:22,793 INFO 
+                precision    recall  f1-score   support
+
+ customer_name      1.000     1.000     1.000       148
+          date      1.000     1.000     1.000       218
+     id_number      1.000     1.000     1.000        77
+invoice_number      0.972     0.986     0.979        71
+      subtotal      0.993     0.993     0.993       141
+    tax_amount      0.986     0.986     0.986       141
+  total_amount      0.986     0.979     0.982       141
+   vendor_name      0.986     0.986     0.986       141
+
+     micro avg      0.992     0.992     0.992      1078
+     macro avg      0.990     0.991     0.991      1078
+  weighted avg      0.992     0.992     0.992      1078
+
+2026-12-07 05:56:27,697 INFO saved best checkpoint (f1=0.9917) to /home/darklord/Documents/etp/backend/models/layoutlmv3-idp
+2026-12-07 05:56:27,697 INFO finished; best validation f1 0.9917

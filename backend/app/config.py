@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     max_pdf_pages: int = Field(default=10, ge=1, le=100)
     poppler_path: str | None = None
     deskew_max_angle: float = Field(default=15.0, ge=0.0, le=45.0)
+    # Pages whose longest side is below this (in pixels) are upscaled before
+    # OCR; tiny images otherwise produce unreadable text.
+    min_image_dimension: int = Field(default=2000, ge=0, le=6000)
 
     # --- OCR ------------------------------------------------------------
     ocr_language: str = "eng"

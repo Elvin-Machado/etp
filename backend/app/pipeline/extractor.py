@@ -150,6 +150,9 @@ class ExtractedField:
     bbox: list[int] | None
     page: int
     source: FieldSource
+    #: Confidence of the least-readable OCR word in the value. A field can
+    #: never be trusted more than its weakest word, whatever the extractor.
+    ocr_floor: float | None = None
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -223,6 +226,43 @@ def is_camera_overlay(line: OCRLine) -> bool:
     return in_band and bool(_TIME_RE.search(line.text))
 
 
+#: How far a field's confidence may exceed its weakest OCR word.
+OCR_FLOOR_MARGIN = 0.04
+#: Confidence cap for an amount whose decimals OCR visibly dropped.
+TRUNCATED_AMOUNT_CONFIDENCE = 0.6
+
+
+def _norm_token(text: str) -> str:
+    return re.sub(r"[^0-9a-z]", "", text.lower())
+
+
+def value_word_floor(words: Sequence[OCRWord], value: str) -> float | None:
+    """Minimum OCR confidence of the words that make up ``value``."""
+
+    target = _norm_token(value)
+    if not target:
+        return None
+    confidences = [
+        word.confidence
+        for word in words
+        if (token := _norm_token(word.text)) and token in target
+    ]
+    return min(confidences) if confidences else None
+
+
+def apply_ocr_floor(confidence: float, floor: float | None) -> float:
+    if floor is None:
+        return confidence
+    return round(min(confidence, floor + OCR_FLOOR_MARGIN), 4)
+
+
+def amount_looks_truncated(context: str, amount_text: str) -> bool:
+    """True when OCR read e.g. ``2,384.`` (decimal separator, digits lost)."""
+
+    pattern = re.escape(amount_text.strip()) + r"[.,](?!\d)"
+    return bool(re.search(pattern, context))
+
+
 @dataclass(slots=True)
 class _LabelHit:
     value: str
@@ -287,7 +327,8 @@ def _clean_name(value: str) -> str:
         flags=re.IGNORECASE,
     )[0]
     cleaned = re.sub(
-        r"\s+(?:date|due\s+date|invoice\s+date|total|customer\s+id)\s*[:#].*$",
+        r"\s+(?:date|due\s+date|invoice\s+date|total|customer\s+id|name|"
+        r"address|phone(?:\s+no\.?)?|email|gstin|ship\s+to|bill\s+to)\s*[:#].*$",
         "",
         cleaned,
         flags=re.IGNORECASE,
@@ -684,13 +725,21 @@ def _extract_amount(
             if money is None:
                 money = find_money(line.text, minimum_score=minimum_money_score)
             if money is not None:
-                return _LabelHit(value=money.text, line=line, factor=0.96)
+                factor = 0.96
+                if amount_looks_truncated(line.text, money.text):
+                    factor = TRUNCATED_AMOUNT_CONFIDENCE
+                return _LabelHit(value=money.text, line=line, factor=factor)
             nearby = _find_money_near_line(
                 lines, line, minimum_money_score=minimum_money_score
             )
             if nearby is not None:
                 nearby_line, nearby_money = nearby
-                return _LabelHit(value=nearby_money.text, line=nearby_line, factor=0.94)
+                factor = 0.94
+                if amount_looks_truncated(nearby_line.text, nearby_money.text):
+                    factor = TRUNCATED_AMOUNT_CONFIDENCE
+                return _LabelHit(
+                    value=nearby_money.text, line=nearby_line, factor=factor
+                )
     return None
 
 
@@ -758,17 +807,20 @@ def extract_heuristic(
             continue
         if not hit.value:
             continue
+        value = clean_value(hit.value, max_length=200)
+        floor = value_word_floor(hit.line.words, value)
         confidence = min(
             cfg.heuristic_confidence_cap,
             max(0.0, round(_line_confidence(hit.line) * hit.factor, 4)),
         )
         fields[field_name] = ExtractedField(
             field_name=field_name,
-            value=clean_value(hit.value, max_length=200),
-            confidence=confidence,
+            value=value,
+            confidence=apply_ocr_floor(confidence, floor),
             bbox=list(hit.line.normalized_bbox),
             page=hit.line.page,
             source=FieldSource.HEURISTIC,
+            ocr_floor=floor,
         )
 
     return ExtractionResult(
@@ -1046,6 +1098,7 @@ class DocumentExtractor:
             if value:
                 model_confidence = mean(span_scores) if span_scores else 0.0
                 ocr_confidence = _average_confidence(span_words)
+                floor = min(word.confidence for word in span_words)
                 confidence = min(
                     0.99,
                     max(
@@ -1053,6 +1106,14 @@ class DocumentExtractor:
                         round(0.65 * model_confidence + 0.35 * ocr_confidence, 4),
                     ),
                 )
+                confidence = apply_ocr_floor(confidence, floor)
+                if current_field in {
+                    "subtotal",
+                    "tax_amount",
+                    "total_amount",
+                } and re.search(r"\d[.,]$", raw_value.strip()):
+                    # OCR kept the decimal separator but lost the digits.
+                    confidence = min(confidence, TRUNCATED_AMOUNT_CONFIDENCE)
                 x0 = min(word.normalized_bbox[0] for word in span_words)
                 y0 = min(word.normalized_bbox[1] for word in span_words)
                 x1 = max(word.normalized_bbox[2] for word in span_words)
@@ -1066,6 +1127,7 @@ class DocumentExtractor:
                         bbox=[x0, y0, x1, y1],
                         page=span_page,
                         source=FieldSource.LAYOUTLM,
+                        ocr_floor=floor,
                     )
             current_field = None
             span_words = []
@@ -1145,6 +1207,7 @@ class DocumentExtractor:
             name: value for name, value in model_fields.items() if name in allowed
         }
         merged, notes = merge_extractions(model_fields, heuristic.fields)
+        notes += reconcile_amounts(merged, model_fields, heuristic.fields)
         return ExtractionResult(
             fields=ensure_schema_fields(merged, document_type),
             raw_text=ocr.text,
@@ -1180,6 +1243,88 @@ def values_agree(field_name: str, first: str, second: str) -> bool:
 DISAGREEMENT_PENALTY = 0.85
 
 
+def _amounts_consistent(subtotal: float, tax: float, total: float) -> bool:
+    return abs(subtotal + tax - total) <= 1.0
+
+
+def reconcile_amounts(
+    merged: dict[str, ExtractedField],
+    model_fields: Mapping[str, ExtractedField],
+    heuristic_fields: Mapping[str, ExtractedField],
+) -> list[str]:
+    """Use subtotal + tax = total to pick between conflicting amount readings.
+
+    When the merged amounts do not add up but swapping in the other
+    extractor's reading for disputed fields makes them consistent, the
+    consistent combination is chosen. Arithmetic is independent evidence, so
+    the chosen values keep their own confidence (no disagreement penalty).
+    Modifies ``merged`` in place and returns explanatory notes.
+    """
+
+    names = ("subtotal", "tax_amount", "total_amount")
+    options: dict[str, list[ExtractedField]] = {}
+    for name in names:
+        candidates = [
+            item
+            for item in (
+                merged.get(name),
+                model_fields.get(name),
+                heuristic_fields.get(name),
+            )
+            if item is not None
+            and item.value.strip()
+            and parse_amount(item.value) is not None
+        ]
+        unique: list[ExtractedField] = []
+        for item in candidates:
+            if all(not values_agree(name, item.value, other.value) for other in unique):
+                unique.append(item)
+        if not unique:
+            return []
+        options[name] = unique
+
+    def amount(item: ExtractedField) -> float:
+        return float(parse_amount(item.value) or 0.0)
+
+    current = [options[name][0] for name in names]
+    if _amounts_consistent(*(amount(item) for item in current)):
+        return []
+    best: tuple[float, list[ExtractedField]] | None = None
+    for subtotal in options["subtotal"]:
+        for tax in options["tax_amount"]:
+            for total in options["total_amount"]:
+                combo = [subtotal, tax, total]
+                if not _amounts_consistent(*(amount(item) for item in combo)):
+                    continue
+                score = sum(item.confidence for item in combo)
+                if best is None or score > best[0]:
+                    best = (score, combo)
+    if best is None:
+        return []
+    notes = []
+    for name, chosen in zip(names, best[1], strict=True):
+        if chosen is not merged.get(name):
+            source_conf = next(
+                (
+                    item.confidence
+                    for item in (model_fields.get(name), heuristic_fields.get(name))
+                    if item is not None and values_agree(name, item.value, chosen.value)
+                ),
+                chosen.confidence,
+            )
+            merged[name] = ExtractedField(
+                field_name=name,
+                value=chosen.value,
+                confidence=apply_ocr_floor(source_conf, chosen.ocr_floor),
+                bbox=chosen.bbox,
+                page=chosen.page,
+                source=chosen.source,
+                ocr_floor=chosen.ocr_floor,
+            )
+            notes.append(f"{name} set to '{chosen.value}' so subtotal + tax = total")
+    return notes
+
+
 def merge_extractions(
     model_fields: Mapping[str, ExtractedField],
     heuristic_fields: Mapping[str, ExtractedField],
@@ -1212,13 +1357,21 @@ def merge_extractions(
         if _comparable(name, model.value) == _comparable(name, heuristic.value):
             high = max(model.confidence, heuristic.confidence)
             low = min(model.confidence, heuristic.confidence)
+            boosted = round(min(0.99, high + (1.0 - high) * low * 0.5), 4)
+            # Both extractors read the same OCR text, so agreement cannot make
+            # a misread word trustworthy: keep the weakest-word ceiling.
+            floors = [
+                f for f in (model.ocr_floor, heuristic.ocr_floor) if f is not None
+            ]
+            floor = min(floors) if floors else None
             merged[name] = ExtractedField(
                 field_name=name,
                 value=model.value,
-                confidence=round(min(0.99, high + (1.0 - high) * low * 0.5), 4),
+                confidence=apply_ocr_floor(boosted, floor),
                 bbox=model.bbox or heuristic.bbox,
                 page=model.page,
                 source=FieldSource.ENSEMBLE,
+                ocr_floor=floor,
             )
             agreed.append(name)
         else:
@@ -1230,6 +1383,7 @@ def merge_extractions(
                 bbox=winner.bbox,
                 page=winner.page,
                 source=winner.source,
+                ocr_floor=winner.ocr_floor,
             )
             conflicts.append(
                 f"{name}: model '{model.value}' vs heuristic '{heuristic.value}'"

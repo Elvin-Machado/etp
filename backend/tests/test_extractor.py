@@ -232,3 +232,83 @@ def test_word_windows_cover_every_word_with_overlap() -> None:
         covered.update(range(start, end))
     assert covered == set(range(520))
     assert all(b[0] < a[1] for a, b in pairwise(windows))
+
+
+# --- OCR-quality safeguards ---------------------------------------------------
+
+
+def test_misread_word_caps_field_confidence() -> None:
+    from app.pipeline.ocr_engine import OCRLine
+
+    line = _line("Customer: MANOQ] SINGH", 300, 320)
+    line.words[1].confidence = 0.44  # the misread token
+    page_line = OCRLine(
+        text=line.text,
+        words=line.words,
+        bbox=line.bbox,
+        normalized_bbox=line.normalized_bbox,
+        page=1,
+    )
+    result = extract_heuristic(
+        _ocr([_line("INVOICE", 40, 100), page_line]), DocumentType.INVOICE
+    )
+    field = result.fields["customer_name"]
+    assert field.value == "MANOQ] SINGH"
+    assert field.confidence < 0.85
+
+
+def test_agreement_cannot_lift_confidence_above_weakest_word() -> None:
+    from app.pipeline.extractor import OCR_FLOOR_MARGIN, merge_extractions
+
+    model = _field("vendor_name", "OM SAlI PHARMA", 0.95, FieldSource.LAYOUTLM)
+    heuristic = _field("vendor_name", "OM SAlI PHARMA", 0.9, FieldSource.HEURISTIC)
+    model.ocr_floor = 0.39
+    heuristic.ocr_floor = 0.39
+    merged, _ = merge_extractions({"vendor_name": model}, {"vendor_name": heuristic})
+    assert merged["vendor_name"].source is FieldSource.ENSEMBLE
+    assert merged["vendor_name"].confidence <= 0.39 + OCR_FLOOR_MARGIN
+
+
+def test_amount_with_dropped_decimals_is_not_trusted() -> None:
+    ocr = _ocr(
+        [
+            _line("ACME", 40, 100),
+            _line("Subtotal Rs. 2,384.", 500, 520),
+            _line("Tax Rs. 286.", 540, 560),
+            _line("Total Rs. 2,670.", 580, 600),
+        ]
+    )
+    result = extract_heuristic(ocr, DocumentType.RECEIPT)
+    for name in ("subtotal", "tax_amount", "total_amount"):
+        assert result.fields[name].confidence < 0.85, name
+
+
+def test_arithmetic_picks_consistent_tax_reading() -> None:
+    from app.pipeline.extractor import merge_extractions, reconcile_amounts
+
+    model = {
+        "subtotal": _field("subtotal", "$30.00", 0.92, FieldSource.LAYOUTLM),
+        "tax_amount": _field("tax_amount", "$30.00", 0.95, FieldSource.LAYOUTLM),
+        "total_amount": _field("total_amount", "$30.00", 0.94, FieldSource.LAYOUTLM),
+    }
+    heuristic = {
+        "subtotal": _field("subtotal", "$30.00", 0.9, FieldSource.HEURISTIC),
+        "tax_amount": _field("tax_amount", "$0.00", 0.88, FieldSource.HEURISTIC),
+        "total_amount": _field("total_amount", "$30.00", 0.9, FieldSource.HEURISTIC),
+    }
+    merged, _ = merge_extractions(model, heuristic)
+    assert merged["tax_amount"].value == "$30.00"  # the model won the merge
+    notes = reconcile_amounts(merged, model, heuristic)
+    assert merged["tax_amount"].value == "$0.00"
+    assert notes
+
+
+def test_side_by_side_columns_do_not_leak_into_name() -> None:
+    ocr = _ocr(
+        [
+            _line("INVOICE", 40, 100),
+            _line("Bill To: Elon Musk Name: Flon Musk", 300, 320),
+        ]
+    )
+    result = extract_heuristic(ocr, DocumentType.INVOICE)
+    assert result.fields["customer_name"].value == "Elon Musk"

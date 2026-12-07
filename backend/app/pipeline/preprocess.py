@@ -28,6 +28,8 @@ logger = logging.getLogger(__name__)
 #: Hard ceiling on raster dimensions after PDF conversion. Larger pages are
 #: downscaled to bound memory and OCR time.
 MAX_IMAGE_DIMENSION = 12_000
+#: Upper bound on enlargement of small images (beyond this, detail is invented).
+MAX_UPSCALE_FACTOR = 4.0
 
 
 class PreprocessingError(RuntimeError):
@@ -302,6 +304,21 @@ def _process_page(
             page_number,
             longest_side,
             MAX_IMAGE_DIMENSION,
+        )
+
+    # Small images (web thumbnails, screenshots, low-resolution scans) have
+    # text only a few pixels tall, which Tesseract cannot read. Enlarge them
+    # so typical body text reaches a readable height.
+    if longest_side < settings.min_image_dimension:
+        scale = min(
+            MAX_UPSCALE_FACTOR, settings.min_image_dimension / float(longest_side)
+        )
+        bgr = cv2.resize(bgr, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        logger.info(
+            "Page %s upscaled x%.2f from %d px for OCR",
+            page_number,
+            scale,
+            longest_side,
         )
 
     gray = cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY)
