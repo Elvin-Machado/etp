@@ -3,28 +3,38 @@
 Production-oriented FastAPI backend for ingesting invoices, receipts,
 application forms, and identity documents. The pipeline converts PDFs/images to
 clean page images, runs Tesseract OCR, classifies the document, extracts
-structured fields with a fine-tuned LayoutLMv3 checkpoint (or deterministic
-heuristics when weights are not deployed), validates business rules, routes
-low-confidence documents to human review, and exports verified records.
+structured fields with fine-tuned LayoutLMv3 models merged with deterministic
+heuristics (heuristics alone when no checkpoint is deployed), validates
+business rules, routes uncertain documents to human review, and exports
+verified records.
 
 ## Features
 
 - PDF/image ingestion with corruption and file-signature checks
-- OpenCV preprocessing: grayscale, bilateral denoising, Hough/projection deskew,
-  affine correction, adaptive binarisation, clean/binary PNG artifacts
+- OpenCV preprocessing: grayscale, Hough/projection deskew, CLAHE contrast
+  enhancement (the page OCR and the model read), plus a binarised artifact
 - Tesseract word OCR with pixel and LayoutLMv3-normalised 0–1000 boxes
-- Explainable classifier: `INVOICE`, `RECEIPT`, `APPLICATION_FORM`,
-  `IDENTITY_DOC` with confidence and matched cues
-- LayoutLMv3 token classification using `LayoutLMv3Processor(apply_ocr=False)`
-  and `LayoutLMv3ForTokenClassification`; lazy loaded and thread-safe
-- Regex/heuristic fallback that runs immediately without model weights
+- Document-type classification: explainable keyword cues ensembled with a
+  fine-tuned `LayoutLMv3ForSequenceClassification`; disagreement lowers the
+  confidence, and an uncertain type always goes to human review
+- Field extraction: fine-tuned `LayoutLMv3ForTokenClassification` (text +
+  layout + page image) run over overlapping word windows, merged field by field
+  with a regex/layout heuristic extractor. Agreement raises confidence
+  (`source: ENSEMBLE`), disagreement lowers it so a person checks the value
+- Heuristics ignore burned-in phone-camera timestamps and score letterhead
+  vendor names by print size; amounts support `Rs.`, `₹`, `INR` and Indian
+  lakh grouping (`1,23,456.00`), including amounts printed after a tax rate
+  (`GST 18% 342.00`)
+- Ambiguous dates (`03/12/22`) follow `DATE_ORDER` (default day-first)
 - Rule engine: mandatory fields, date formats, amount parsing, subtotal + tax =
-  total within 1.0, per-field confidence ≥ 0.85
+  total within 1.0, per-field confidence ≥ 0.85, document-type confidence ≥ 0.85
 - Human-in-the-loop review endpoint that re-runs validation and promotes to
   `VERIFIED` when rules pass
 - Styled XLSX and UTF-8 CSV exports of verified documents
-- Metrics endpoint with review rate, average confidence/latency, and estimated
-  manual hours saved
+- Metrics that separate automation from human work: auto-verified vs
+  human-verified documents, AI field accuracy measured on reviewed documents,
+  machine-only average confidence, fields per extraction source, and time saved
+  credited only for values the AI got right
 - SQLite WAL mode, startup recovery of interrupted jobs, typed Pydantic v2 API
 
 ## Project layout
@@ -87,44 +97,66 @@ Important settings:
 | `UPLOAD_DIR` | `./uploads` | Source and processed page artifacts |
 | `MODEL_CHECKPOINT_PATH` | `./models/layoutlmv3-idp` | Fine-tuned LayoutLMv3 checkpoint directory |
 | `ENABLE_LAYOUTLM` | `true` | Set `false` to always use heuristics |
+| `CLASSIFIER_CHECKPOINT_PATH` | `./models/layoutlmv3-idp-cls` | Fine-tuned document-type classifier |
+| `ENABLE_LAYOUTLM_CLASSIFIER` | `true` | Set `false` to classify with keywords only |
+| `DATE_ORDER` | `DMY` | How ambiguous numeric dates are read (`DMY` or `MDY`) |
 | `MAX_UPLOAD_SIZE_MB` | `25` | Per-file limit |
 | `MANUAL_MINUTES_PER_DOCUMENT` | `6.0` | Used for estimated time saved |
 | `API_V1_PREFIX` | `/api/v1` | API route prefix |
 | `CORS_ORIGINS` | `*` | Comma-separated origins or wildcard |
 
-### LayoutLMv3 checkpoint
+### LayoutLMv3 models
 
-Place a fine-tuned token-classification checkpoint in
-`backend/models/layoutlmv3-idp/` with the standard Hugging Face files:
+Two optional checkpoints are loaded at startup (`GET /health` reports whether
+they are loaded and which extraction mode is active):
 
-```text
-models/layoutlmv3-idp/
-├── config.json
-├── model.safetensors (or pytorch_model.bin)
-├── tokenizer.json
-├── tokenizer_config.json
-├── special_tokens_map.json
-└── preprocessor_config.json
-```
+| Directory | Model | Used by |
+| --- | --- | --- |
+| `models/layoutlmv3-idp/` | `LayoutLMv3ForTokenClassification`, BIO labels for the 8 backend fields | `app/pipeline/extractor.py` |
+| `models/layoutlmv3-idp-cls/` | `LayoutLMv3ForSequenceClassification`, labels = the 4 document types | `app/pipeline/classifier.py` |
 
-The model `id2label` must contain BIO labels for the supported fields, for
-example `B-invoice_number`, `I-invoice_number`, `B-total_amount`, etc. If the
-folder is missing or the labels are not IDP labels, the extractor logs the
-reason and uses the heuristic mapper; the API remains fully functional.
+If a folder is missing or its labels do not match, the backend logs why and
+falls back to heuristics / keyword classification; the API keeps working.
+Model weights are not committed (`models/` is git-ignored), so every machine
+must train or copy them.
 
-To fine-tune the checkpoint from FUNSD or a local BIO-tagged JSON/JSONL dataset,
-install the training dependencies and run:
+### Training the models
+
+Public datasets such as FUNSD do not contain invoice numbers, totals, tax or
+ID numbers, so the models are trained on generated documents that go through
+the **same preprocessing and Tesseract OCR as production**:
 
 ```bash
-python -m pip install -r requirements.txt
-python training/finetune_layoutlmv3.py --dataset funsd --epochs 5 --batch-size 2 --lr 5e-5
+# 1. Render ~2,400 labelled invoices/receipts/forms/ID cards (multi-core)
+python training/generate_synthetic.py --out data/synthetic --count 2400
+# 2. A separate held-out set for honest evaluation (nothing filtered out)
+python training/generate_synthetic.py --out data/synthetic_test --count 300 \
+    --seed 99 --start-index 500000 --max-missing 99
+# 3. Fine-tune (GPU strongly recommended; fits a 6 GB card at batch size 2)
+python training/finetune_layoutlmv3.py --data data/synthetic/dataset.jsonl --task extract --epochs 5
+python training/finetune_layoutlmv3.py --data data/synthetic/dataset.jsonl --task classify --epochs 2
+# 4. Measure the full pipeline, heuristics-only vs with the models
+python training/evaluate_pipeline.py --data data/synthetic_test/dataset.jsonl --mode heuristics
+python training/evaluate_pipeline.py --data data/synthetic_test/dataset.jsonl --mode model
 ```
 
-Local records must provide `words`, normalized `bboxes` (four integers on the
-0–1000 scale), `labels` containing the supported BIO tags, and an `image` or
-`image_path`. The script aligns labels to the first subword piece only, reports
-`seqeval` precision/recall/F1 after each epoch, and saves the best model and
-processor directly to `models/layoutlmv3-idp/`.
+The generator varies fonts, layouts, label wording, currency formats, GST
+splits, rotation, blur, noise, lighting, table-top backgrounds and camera
+timestamp overlays. Each checkpoint folder gets a `training_metrics.json`.
+
+**Adapting to your own documents:** synthetic data teaches the layout
+concepts, but the best accuracy comes from adding a few hundred real,
+hand-labelled pages from your own document population. Put them in the same
+JSONL format (`image`, `words`, `bboxes` on the 0–1000 scale, BIO `labels`
+such as `B-total_amount`, optional `doc_type`) and pass both files:
+`--data data/synthetic/dataset.jsonl data/real/dataset.jsonl`. Unknown labels
+are rejected rather than silently trained as `O`.
+
+**Limitations:** Tesseract cannot read handwriting, so handwritten bills
+(e.g. a hand-filled bill book) yield little usable text; their values must be
+entered in review, or an OCR engine with handwriting support must replace
+Tesseract. `microsoft/layoutlmv3-base` is licensed CC BY-NC-SA 4.0
+(non-commercial); commercial use needs a different base model.
 
 ## API overview
 
@@ -136,6 +168,7 @@ Base URL: `http://localhost:8000/api/v1`
 | `GET` | `/documents` | Paginated list; filters: `status`, `document_type`, `search` |
 | `GET` | `/documents/{doc_id}` | Fields, latest validation, and full validation history |
 | `PATCH` | `/documents/{doc_id}/review` | Apply human edits and re-run validation |
+| `PATCH` | `/documents/{doc_id}/type` | Correct/confirm the document type and re-run validation |
 | `GET` | `/export/csv` | Download verified documents as CSV |
 | `GET` | `/export/excel` | Download verified documents as XLSX |
 | `GET` | `/metrics` | Operational and business-value metrics |
@@ -207,8 +240,11 @@ curl -X PATCH http://localhost:8000/api/v1/documents/<DOC_ID>/review \
 
 Unknown field names are rejected. Submitting an empty value removes the field.
 Human values default to `confidence: 1.0` and `source: HUMAN`. Rules are re-run;
-the document becomes `VERIFIED` only when every rule passes. Optionally include
-`document_type` to correct a misclassification before revalidation.
+the document becomes `VERIFIED` only when every rule passes. Submitting a review
+also confirms the displayed document type. Optionally include `document_type`
+to correct a misclassification before revalidation, or call
+`PATCH /documents/{doc_id}/type` with `{"document_type": "INVOICE"}` first to
+swap in that type's schema fields for review.
 
 ### Metrics
 
@@ -216,9 +252,16 @@ the document becomes `VERIFIED` only when every rule passes. Optionally include
 curl http://localhost:8000/api/v1/metrics
 ```
 
-Returns total documents, verified/needs-review/failed counts, review rates,
-average processing time, average field confidence, per-type counts, and
-estimated manual minutes/hours saved.
+Returns document counts, with `auto_verified_count` (no human involved) kept
+separate from `human_verified_count`. `straight_through_processing_rate` counts
+only auto-verified documents. `ai_field_accuracy` is the share of reviewed,
+verified field values the pipeline had already extracted correctly (each
+field's original machine output is stored in `machine_value`).
+`avg_field_confidence` covers machine output only, and `fields_by_source` shows
+how many values came from `LAYOUTLM`, `ENSEMBLE` (model and heuristics agree)
+or `HEURISTIC`. Estimated time saved credits a full manual entry for
+auto-verified documents and, for reviewed documents, only the fraction of
+fields the AI got right.
 
 ## Storage and security notes
 

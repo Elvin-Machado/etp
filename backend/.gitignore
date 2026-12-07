@@ -12,6 +12,8 @@ idp.db-wal
 uploads/
 exports/
 models/
+# Generated training data, logs and evaluation output
+data/
 .env
 
 # IDE

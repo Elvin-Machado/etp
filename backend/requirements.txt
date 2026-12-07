@@ -18,10 +18,10 @@ pytesseract>=0.3.13,<1.0.0
 # Reporting
 openpyxl>=3.1.5,<4.0.0
 
-# LayoutLMv3 token classification (optional at runtime, installed by default)
+# LayoutLMv3 extraction + classification (optional at runtime: without a
+# checkpoint the API uses heuristics). seqeval is only needed for training.
 torch>=2.4.0,<3.0.0
 transformers>=4.45.0,<5.0.0
-datasets>=2.21.0,<4.0.0
 seqeval>=1.2.2,<2.0.0
 safetensors>=0.4.5,<1.0.0
 huggingface-hub>=0.26.0,<2.0.0

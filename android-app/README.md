@@ -100,6 +100,9 @@ is enabled in the manifest for local demos.
 ### Review
 
 - Preprocessed page preview loaded from the backend (`/files/...`) with Coil.
+- Document-type chips show the detected type and its confidence. When the AI is
+  unsure, the reviewer picks the correct type; the backend swaps in that type's
+  fields (`PATCH /documents/{id}/type`) and keeps values already typed.
 - Scrollable `OutlinedTextField` for every extracted field.
 - Fields below the backend confidence threshold (default `0.85`) or with validation
   issues are highlighted in amber.
@@ -110,8 +113,10 @@ is enabled in the manifest for local demos.
 
 ### Analytics & Export
 
-- KPI cards: total documents, auto-verification (straight-through) rate, average
-  processing latency, and estimated manual time saved.
+- KPI cards: total documents, auto-verified rate (no human involved),
+  human-verified count, AI field accuracy on reviewed documents, the extraction
+  engine in use (LayoutLMv3 / rules), average machine confidence, latency, and
+  manual time saved (credited only for values the AI got right).
 - One-tap Excel (`.xlsx`) and CSV downloads through OkHttp.
 - Files are written to `cacheDir/exports` and opened in an installed viewer through
   `FileProvider` (`${applicationId}.fileprovider`) and `Intent.ACTION_VIEW`.
@@ -162,6 +167,7 @@ defensively, so backend additions do not crash older clients.
 | `GET` | `/documents` | Paginated queue listing |
 | `GET` | `/documents/{id}` | Full document, fields, validation |
 | `PATCH` | `/documents/{id}/review` | Human corrections and approval |
+| `PATCH` | `/documents/{id}/type` | Correct/confirm the document type |
 | `GET` | `/export/excel` | Consolidated XLSX report |
 | `GET` | `/export/csv` | Consolidated CSV report |
 | `GET` | `/metrics` | KPI metrics |

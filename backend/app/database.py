@@ -269,7 +269,9 @@ def _apply_additive_migrations() -> None:
             existing = {item["name"] for item in inspector.get_columns(table)}
             if column in existing:
                 continue
-            connection.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {sql_type}"))
+            connection.execute(
+                text(f"ALTER TABLE {table} ADD COLUMN {column} {sql_type}")
+            )
             logger.info("Added column %s.%s", table, column)
             if column == "machine_value":
                 # Fields not yet touched by a reviewer still hold the machine

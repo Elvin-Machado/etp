@@ -35,11 +35,15 @@ if str(BACKEND_DIR) not in sys.path:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--mode", choices=("heuristics", "model"), default="model")
     parser.add_argument("--limit", type=int, default=0)
-    parser.add_argument("--json", type=Path, default=None, help="write the summary as JSON")
+    parser.add_argument(
+        "--json", type=Path, default=None, help="write the summary as JSON"
+    )
     args = parser.parse_args()
 
     if args.mode == "heuristics":
@@ -53,7 +57,11 @@ def main() -> None:
     from app.pipeline.runner import run_pipeline
 
     settings = get_settings()
-    records = [json.loads(line) for line in args.data.read_text(encoding="utf-8").splitlines() if line.strip()]
+    records = [
+        json.loads(line)
+        for line in args.data.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
     if args.limit:
         records = records[: args.limit]
 
@@ -67,7 +75,9 @@ def main() -> None:
         image = args.data.parent / record["image"]
         with tempfile.TemporaryDirectory() as tmp:
             try:
-                result = run_pipeline(image, Path(tmp), original_filename="upload.png", settings=settings)
+                result = run_pipeline(
+                    image, Path(tmp), original_filename="upload.png", settings=settings
+                )
             except Exception as exc:  # noqa: BLE001 - count as all-wrong
                 errors.append(f"{record['id']}: {exc}")
                 for name in record["fields"]:
@@ -94,12 +104,17 @@ def main() -> None:
         "documents": total,
         "pipeline_errors": len(errors),
         "document_type_accuracy": round(type_correct / total, 4) if total else 0.0,
-        "field_accuracy": round(sum(field_correct.values()) / total_fields, 4) if total_fields else 0.0,
+        "field_accuracy": round(sum(field_correct.values()) / total_fields, 4)
+        if total_fields
+        else 0.0,
         "per_field_accuracy": {
-            name: round(field_correct[name] / field_total[name], 4) for name in sorted(field_total)
+            name: round(field_correct[name] / field_total[name], 4)
+            for name in sorted(field_total)
         },
         "auto_verified_rate": round(auto_verified / total, 4) if total else 0.0,
-        "auto_verified_precision": round(auto_verified_correct / auto_verified, 4) if auto_verified else None,
+        "auto_verified_precision": round(auto_verified_correct / auto_verified, 4)
+        if auto_verified
+        else None,
         "documents_using_model": model_used,
     }
     print(json.dumps(summary, indent=2))

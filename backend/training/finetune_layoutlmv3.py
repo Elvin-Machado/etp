@@ -50,7 +50,12 @@ from typing import Any
 import numpy as np
 import torch
 from PIL import Image
-from seqeval.metrics import classification_report, f1_score, precision_score, recall_score
+from seqeval.metrics import (
+    classification_report,
+    f1_score,
+    precision_score,
+    recall_score,
+)
 from torch.optim import AdamW
 from torch.utils.data import DataLoader, Dataset
 from transformers import (
@@ -64,8 +69,8 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-from app.config import get_settings  # noqa: E402
-from app.enums import EXTRACTABLE_FIELDS, DocumentType  # noqa: E402
+from app.config import get_settings
+from app.enums import EXTRACTABLE_FIELDS, DocumentType
 
 LOGGER = logging.getLogger("finetune_layoutlmv3")
 BASE_MODEL = "microsoft/layoutlmv3-base"
@@ -148,9 +153,13 @@ def load_pages(paths: Sequence[Path]) -> list[Page]:
                 if boxes is None or tags is None:
                     raise ValueError(f"{path}:{line_number}: missing bboxes or labels")
                 if not len(words) == len(boxes) == len(tags):
-                    raise ValueError(f"{path}:{line_number}: words/boxes/labels differ in length")
+                    raise ValueError(
+                        f"{path}:{line_number}: words/boxes/labels differ in length"
+                    )
                 try:
-                    labels = [normalise_label(tag, record.get("label_names")) for tag in tags]
+                    labels = [
+                        normalise_label(tag, record.get("label_names")) for tag in tags
+                    ]
                 except ValueError as exc:
                     raise ValueError(f"{path}:{line_number}: {exc}") from exc
                 image_path = Path(record.get("image") or record["image_path"])
@@ -158,7 +167,9 @@ def load_pages(paths: Sequence[Path]) -> list[Page]:
                     image_path = base / image_path
                 doc_type = record.get("doc_type")
                 if doc_type is not None and doc_type not in DOC_TYPES:
-                    raise ValueError(f"{path}:{line_number}: unknown doc_type {doc_type!r}")
+                    raise ValueError(
+                        f"{path}:{line_number}: unknown doc_type {doc_type!r}"
+                    )
                 pages.append(
                     Page(
                         image_path=image_path,
@@ -187,7 +198,9 @@ def word_windows(count: int, size: int, stride: int) -> list[tuple[int, int]]:
 
 
 class TokenDataset(Dataset):
-    def __init__(self, pages: list[Page], processor: LayoutLMv3Processor, size: int, stride: int) -> None:
+    def __init__(
+        self, pages: list[Page], processor: LayoutLMv3Processor, size: int, stride: int
+    ) -> None:
         self.pages = pages
         self.processor = processor
         self.items = [
@@ -229,7 +242,9 @@ class TokenDataset(Dataset):
 
 
 class ClassifyDataset(Dataset):
-    def __init__(self, pages: list[Page], processor: LayoutLMv3Processor, size: int) -> None:
+    def __init__(
+        self, pages: list[Page], processor: LayoutLMv3Processor, size: int
+    ) -> None:
         self.pages = [page for page in pages if page.doc_type and page.words]
         self.processor = processor
         self.size = size
@@ -251,7 +266,9 @@ class ClassifyDataset(Dataset):
                 return_tensors="pt",
             )
         item = {key: value.squeeze(0) for key, value in encoding.items()}
-        item["labels"] = torch.tensor(DOC_TYPES.index(page.doc_type or ""), dtype=torch.long)
+        item["labels"] = torch.tensor(
+            DOC_TYPES.index(page.doc_type or ""), dtype=torch.long
+        )
         return item
 
 
@@ -275,14 +292,20 @@ def evaluate_tokens(model, loader, device) -> dict[str, Any]:
             predicted = logits.argmax(-1).cpu().tolist()
             gold = batch["labels"].cpu().tolist()
             for pred_row, gold_row in zip(predicted, gold, strict=True):
-                pairs = [(ID_TO_LABEL[p], ID_TO_LABEL[g]) for p, g in zip(pred_row, gold_row, strict=True) if g != -100]
+                pairs = [
+                    (ID_TO_LABEL[p], ID_TO_LABEL[g])
+                    for p, g in zip(pred_row, gold_row, strict=True)
+                    if g != -100
+                ]
                 predictions.append([p for p, _ in pairs])
                 references.append([g for _, g in pairs])
     return {
         "precision": float(precision_score(references, predictions, zero_division=0)),
         "recall": float(recall_score(references, predictions, zero_division=0)),
         "f1": float(f1_score(references, predictions, zero_division=0)),
-        "report": classification_report(references, predictions, zero_division=0, digits=3),
+        "report": classification_report(
+            references, predictions, zero_division=0, digits=3
+        ),
     }
 
 
@@ -324,15 +347,24 @@ def train(args: argparse.Namespace) -> None:
     LOGGER.info("pages: train=%d val=%d", len(train_pages), len(val_pages))
 
     processor = LayoutLMv3Processor.from_pretrained(args.base_model, apply_ocr=False)
-    device = torch.device("cuda" if torch.cuda.is_available() and not args.cpu else "cpu")
+    device = torch.device(
+        "cuda" if torch.cuda.is_available() and not args.cpu else "cpu"
+    )
 
     if args.task == "extract":
         train_set = TokenDataset(train_pages, processor, window, stride)
         val_set = TokenDataset(val_pages, processor, window, stride)
-        label_counts = Counter(label for page in train_pages for label in page.labels if label != "O")
-        LOGGER.info("entity labels in training data: %s", dict(sorted(label_counts.items())))
+        label_counts = Counter(
+            label for page in train_pages for label in page.labels if label != "O"
+        )
+        LOGGER.info(
+            "entity labels in training data: %s", dict(sorted(label_counts.items()))
+        )
         model = LayoutLMv3ForTokenClassification.from_pretrained(
-            args.base_model, num_labels=len(LABELS), id2label=ID_TO_LABEL, label2id=LABEL_TO_ID
+            args.base_model,
+            num_labels=len(LABELS),
+            id2label=ID_TO_LABEL,
+            label2id=LABEL_TO_ID,
         )
         evaluate = evaluate_tokens
         output_dir = args.output_dir or BACKEND_DIR / "models" / "layoutlmv3-idp"
@@ -353,12 +385,18 @@ def train(args: argparse.Namespace) -> None:
 
     model.to(device)
     loader_kwargs = {"num_workers": args.workers, "pin_memory": device.type == "cuda"}
-    train_loader = DataLoader(train_set, batch_size=args.batch_size, shuffle=True, **loader_kwargs)
-    val_loader = DataLoader(val_set, batch_size=args.batch_size, shuffle=False, **loader_kwargs)
+    train_loader = DataLoader(
+        train_set, batch_size=args.batch_size, shuffle=True, **loader_kwargs
+    )
+    val_loader = DataLoader(
+        val_set, batch_size=args.batch_size, shuffle=False, **loader_kwargs
+    )
     optimizer = AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     steps_per_epoch = max(1, len(train_loader) // args.grad_accum)
     total_steps = steps_per_epoch * args.epochs
-    scheduler = get_linear_schedule_with_warmup(optimizer, int(total_steps * 0.1), total_steps)
+    scheduler = get_linear_schedule_with_warmup(
+        optimizer, int(total_steps * 0.1), total_steps
+    )
     scaler = torch.amp.GradScaler(enabled=device.type == "cuda")
 
     output_dir = Path(output_dir)
@@ -371,7 +409,9 @@ def train(args: argparse.Namespace) -> None:
         running = 0.0
         optimizer.zero_grad(set_to_none=True)
         for step, batch in enumerate(train_loader, start=1):
-            batch = {key: value.to(device, non_blocking=True) for key, value in batch.items()}
+            batch = {
+                key: value.to(device, non_blocking=True) for key, value in batch.items()
+            }
             with torch.autocast(device_type=device.type, enabled=device.type == "cuda"):
                 loss = model(**batch).loss / args.grad_accum
             scaler.scale(loss).backward()
@@ -384,10 +424,20 @@ def train(args: argparse.Namespace) -> None:
                 optimizer.zero_grad(set_to_none=True)
                 scheduler.step()
             if step % 100 == 0:
-                LOGGER.info("epoch %d step %d/%d loss %.4f", epoch, step, len(train_loader), running / step)
+                LOGGER.info(
+                    "epoch %d step %d/%d loss %.4f",
+                    epoch,
+                    step,
+                    len(train_loader),
+                    running / step,
+                )
         metrics = evaluate(model, val_loader, device)
         summary = {k: v for k, v in metrics.items() if k != "report"}
-        summary.update(epoch=epoch, loss=running / max(1, len(train_loader)), seconds=round(time.time() - started, 1))
+        summary.update(
+            epoch=epoch,
+            loss=running / max(1, len(train_loader)),
+            seconds=round(time.time() - started, 1),
+        )
         history.append(summary)
         LOGGER.info("epoch %d done: %s", epoch, json.dumps(summary))
         if "report" in metrics:
@@ -417,9 +467,15 @@ def train(args: argparse.Namespace) -> None:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--data", type=Path, nargs="+", required=True, help="training JSONL file(s)")
-    parser.add_argument("--val", type=Path, nargs="+", default=None, help="validation JSONL file(s)")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--data", type=Path, nargs="+", required=True, help="training JSONL file(s)"
+    )
+    parser.add_argument(
+        "--val", type=Path, nargs="+", default=None, help="validation JSONL file(s)"
+    )
     parser.add_argument("--val-fraction", type=float, default=0.1)
     parser.add_argument("--task", choices=("extract", "classify"), default="extract")
     parser.add_argument("--base-model", default=BASE_MODEL)
@@ -438,7 +494,9 @@ def parse_args() -> argparse.Namespace:
 
 
 def main() -> None:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
+    )
     train(parse_args())
 
 

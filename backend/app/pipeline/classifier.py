@@ -251,7 +251,8 @@ def ensemble(
         for kind in DocumentType
     }
     combined = {
-        kind: MODEL_WEIGHT * model_probs[kind] + (1.0 - MODEL_WEIGHT) * keyword_probs[kind]
+        kind: MODEL_WEIGHT * model_probs[kind]
+        + (1.0 - MODEL_WEIGHT) * keyword_probs[kind]
         for kind in DocumentType
     }
     best = max(DocumentType, key=lambda kind: combined[kind])

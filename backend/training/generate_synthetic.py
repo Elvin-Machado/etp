@@ -114,45 +114,14 @@ def discover_fonts(extra_dir: Path | None = None) -> list[Path]:
 # Content generators
 # --------------------------------------------------------------------------
 
-_FIRST = (
-    "Rahul Priya Arjun Ananya Vikram Sneha Karthik Divya Rohan Kavya Aditya "
-    "Meera Suresh Lakshmi Elvin Fatima Imran Joseph Mary Thomas Anil Deepa "
-    "Ravi Pooja Nikhil Shreya James Emma Oliver Sophia Liam Olivia Noah Ava "
-    "Daniel Grace Michael Sarah David Hannah Arun Nisha Manoj Rekha Sanjay"
-).split()
-_LAST = (
-    "Sharma Patel Reddy Nair Iyer Rao Gupta Kumar Singh Menon Pillai Das "
-    "Machado DSouza Fernandes Khan Shetty Hegde Kulkarni Joshi Bhat Smith "
-    "Johnson Brown Taylor Wilson Martin Clarke Walker Hughes Evans Mehta"
-).split()
-_BIZ_PREFIX = (
-    "Sri Lakshmi|Vebstar|Acme|Global|Sunrise|Metro|Royal|Prime|Bharat|Classic|"
-    "Green Leaf|Blue Star|Silver Line|Golden|Apex|National|City|Coastal|Sai|"
-    "Ganesh|Om Sai|New India|Pioneer|Bright|Unity|Everest|Lotus|Delta|Orion"
-).split("|")
-_BIZ_TRADE = (
-    "Electricals|Electrical Accessories|Traders|Hardware|Supplies|Enterprises|"
-    "Stores|Pharma|Textiles|Furniture|Stationers|Agencies|Motors|Electronics|"
-    "Paints|Plywood|Foods|Distributors|Services|Industries|Mart|Cafe|Bakery|"
-    "Restaurant|Medicals|Opticals|Book House|Sanitary Ware"
-).split("|")
+_FIRST = ["Rahul", "Priya", "Arjun", "Ananya", "Vikram", "Sneha", "Karthik", "Divya", "Rohan", "Kavya", "Aditya", "Meera", "Suresh", "Lakshmi", "Elvin", "Fatima", "Imran", "Joseph", "Mary", "Thomas", "Anil", "Deepa", "Ravi", "Pooja", "Nikhil", "Shreya", "James", "Emma", "Oliver", "Sophia", "Liam", "Olivia", "Noah", "Ava", "Daniel", "Grace", "Michael", "Sarah", "David", "Hannah", "Arun", "Nisha", "Manoj", "Rekha", "Sanjay"]
+_LAST = ["Sharma", "Patel", "Reddy", "Nair", "Iyer", "Rao", "Gupta", "Kumar", "Singh", "Menon", "Pillai", "Das", "Machado", "DSouza", "Fernandes", "Khan", "Shetty", "Hegde", "Kulkarni", "Joshi", "Bhat", "Smith", "Johnson", "Brown", "Taylor", "Wilson", "Martin", "Clarke", "Walker", "Hughes", "Evans", "Mehta"]
+_BIZ_PREFIX = ["Sri Lakshmi", "Vebstar", "Acme", "Global", "Sunrise", "Metro", "Royal", "Prime", "Bharat", "Classic", "Green Leaf", "Blue Star", "Silver Line", "Golden", "Apex", "National", "City", "Coastal", "Sai", "Ganesh", "Om Sai", "New India", "Pioneer", "Bright", "Unity", "Everest", "Lotus", "Delta", "Orion"]
+_BIZ_TRADE = ["Electricals", "Electrical Accessories", "Traders", "Hardware", "Supplies", "Enterprises", "Stores", "Pharma", "Textiles", "Furniture", "Stationers", "Agencies", "Motors", "Electronics", "Paints", "Plywood", "Foods", "Distributors", "Services", "Industries", "Mart", "Cafe", "Bakery", "Restaurant", "Medicals", "Opticals", "Book House", "Sanitary Ware"]
 _BIZ_SUFFIX = ("", "", "", "Pvt. Ltd.", "Ltd.", "LLP", "& Co.", "& Sons", "Inc.")
-_CITIES = (
-    "Bengaluru|Mangaluru|Mysuru|Udupi|Chennai|Mumbai|Pune|Hyderabad|Kochi|"
-    "Goa|Delhi|Kolkata|London|Manchester|Boston|Austin"
-).split("|")
-_STREETS = (
-    "MG Road|Station Road|Main Road|Market Street|1st Cross|Church Street|"
-    "Industrial Area|High Street|Brigade Road|Car Street|Park Avenue"
-).split("|")
-_ITEMS = (
-    "Neon Rope Light|LED Bulb 9W|Copper Wire 1.5mm|Switch Board|MCB 32A|"
-    "Ceiling Fan|PVC Pipe 1in|Wall Paint 4L|Plywood Sheet|Door Handle|"
-    "A4 Paper Ream|Printer Toner|Office Chair|Masala Dosa|Filter Coffee|"
-    "Veg Biryani|Cold Drink|Paneer Tikka|Notebook|Ball Pen Box|Extension Cord|"
-    "Tube Light|Socket 6A|Cable Tie Pack|Consulting Hours|Repair Service|"
-    "Cotton Shirt|Rice 5kg|Sugar 1kg|Cooking Oil 1L|Shampoo|Soap Pack"
-).split("|")
+_CITIES = ["Bengaluru", "Mangaluru", "Mysuru", "Udupi", "Chennai", "Mumbai", "Pune", "Hyderabad", "Kochi", "Goa", "Delhi", "Kolkata", "London", "Manchester", "Boston", "Austin"]
+_STREETS = ["MG Road", "Station Road", "Main Road", "Market Street", "1st Cross", "Church Street", "Industrial Area", "High Street", "Brigade Road", "Car Street", "Park Avenue"]
+_ITEMS = ["Neon Rope Light", "LED Bulb 9W", "Copper Wire 1.5mm", "Switch Board", "MCB 32A", "Ceiling Fan", "PVC Pipe 1in", "Wall Paint 4L", "Plywood Sheet", "Door Handle", "A4 Paper Ream", "Printer Toner", "Office Chair", "Masala Dosa", "Filter Coffee", "Veg Biryani", "Cold Drink", "Paneer Tikka", "Notebook", "Ball Pen Box", "Extension Cord", "Tube Light", "Socket 6A", "Cable Tie Pack", "Consulting Hours", "Repair Service", "Cotton Shirt", "Rice 5kg", "Sugar 1kg", "Cooking Oil 1L", "Shampoo", "Soap Pack"]
 
 
 def person_name(rng: random.Random) -> str:
@@ -182,7 +151,9 @@ def phone(rng: random.Random) -> str:
     )
 
 
-def random_date(rng: random.Random, start_year: int = 2016, end_year: int = 2026) -> date:
+def random_date(
+    rng: random.Random, start_year: int = 2016, end_year: int = 2026
+) -> date:
     start = date(start_year, 1, 1)
     span = (date(end_year, 12, 28) - start).days
     return start + timedelta(days=rng.randint(0, span))
@@ -268,7 +239,10 @@ def id_number(rng: random.Random, kind: str) -> str:
     if kind == "dl":
         return f"KA{rng.randint(1, 70):02d}{rng.randint(2005, 2024)}{rng.randint(1000000, 9999999)}"
     if kind == "voter":
-        return "".join(rng.choice(letters) for _ in range(3)) + f"{rng.randint(1000000, 9999999)}"
+        return (
+            "".join(rng.choice(letters) for _ in range(3))
+            + f"{rng.randint(1000000, 9999999)}"
+        )
     return f"{rng.choice(['APP', 'REG', 'EMP', 'MEM'])}-{rng.randint(10000, 999999)}"
 
 
@@ -299,13 +273,21 @@ class Canvas:
     body_path: Path | None = None
 
     @classmethod
-    def new(cls, size: tuple[int, int], fonts: list[Path], rng: random.Random) -> Canvas:
+    def new(
+        cls, size: tuple[int, int], fonts: list[Path], rng: random.Random
+    ) -> Canvas:
         tone = rng.randint(238, 255)
         tint = (tone, tone - rng.randint(0, 6), tone - rng.randint(0, 14))
         image = Image.new("RGB", size, tint)
         regular = [p for p in fonts if not _is_bold(p)]
         body = rng.choice(regular or fonts) if fonts else None
-        return cls(image=image, draw=ImageDraw.Draw(image), fonts=fonts, rng=rng, body_path=body)
+        return cls(
+            image=image,
+            draw=ImageDraw.Draw(image),
+            fonts=fonts,
+            rng=rng,
+            body_path=body,
+        )
 
     @property
     def rupee_ok(self) -> bool:
@@ -313,7 +295,9 @@ class Canvas:
             key in self.body_path.name for key in _RUPEE_FONTS
         )
 
-    def font(self, size: int, *, bold: bool = False, path: Path | None = None) -> ImageFont.FreeTypeFont:
+    def font(
+        self, size: int, *, bold: bool = False, path: Path | None = None
+    ) -> ImageFont.FreeTypeFont:
         if path is None and not bold:
             path = self.body_path
         if path is None:
@@ -399,7 +383,9 @@ def _line_items(rng: random.Random, count: int) -> list[tuple[str, int, float]]:
     items = []
     for _ in range(count):
         qty = rng.choice([1, 1, 1, 2, 3, 4, 5, 10, 12, 20])
-        rate = rng.choice([rng.randint(5, 99), rng.randint(100, 2500), rng.randint(10, 400) + 0.5])
+        rate = rng.choice(
+            [rng.randint(5, 99), rng.randint(100, 2500), rng.randint(10, 400) + 0.5]
+        )
         items.append((rng.choice(_ITEMS), qty, float(rate)))
     return items
 
@@ -418,46 +404,99 @@ def render_invoice(canvas: Canvas) -> None:
     title = rng.choice(["TAX INVOICE", "INVOICE", "Invoice", "BILL", "GST INVOICE"])
     if rng.random() < 0.5:
         canvas.text((margin, y), vendor, head, field_name="vendor_name")
-        canvas.text((width - margin, y + 8), title, canvas.font(body.size + 10, bold=True), anchor="ra")
+        canvas.text(
+            (width - margin, y + 8),
+            title,
+            canvas.font(body.size + 10, bold=True),
+            anchor="ra",
+        )
     else:
-        canvas.text((width // 2, y), vendor, head, field_name="vendor_name", anchor="ma")
+        canvas.text(
+            (width // 2, y), vendor, head, field_name="vendor_name", anchor="ma"
+        )
         y += int(head.size * 1.4)
-        canvas.text((width // 2, y), title, canvas.font(body.size + 8, bold=True), anchor="ma")
+        canvas.text(
+            (width // 2, y), title, canvas.font(body.size + 8, bold=True), anchor="ma"
+        )
     y += int(head.size * 1.5)
     canvas.text((margin, y), address(rng), small)
     y += int(small.size * 1.6)
-    canvas.text((margin, y), f"Ph: {phone(rng)}   GSTIN: 29{''.join(rng.choice('ABCDEFGHKLMNP0123456789') for _ in range(13))}", small)
+    canvas.text(
+        (margin, y),
+        f"Ph: {phone(rng)}   GSTIN: 29{''.join(rng.choice('ABCDEFGHKLMNP0123456789') for _ in range(13))}",
+        small,
+    )
     y += int(small.size * 2.2)
     canvas.hline(y, margin, width - margin)
     y += 24
 
-    inv_label = rng.choice(["Invoice No:", "Invoice #", "Invoice Number:", "Bill No.", "Inv. No:", "Invoice No."])
-    date_label = rng.choice(["Date:", "Invoice Date:", "Dated:", "Bill Date:", "Date of Issue:"])
+    inv_label = rng.choice(
+        [
+            "Invoice No:",
+            "Invoice #",
+            "Invoice Number:",
+            "Bill No.",
+            "Inv. No:",
+            "Invoice No.",
+        ]
+    )
+    date_label = rng.choice(
+        ["Date:", "Invoice Date:", "Dated:", "Bill Date:", "Date of Issue:"]
+    )
     inv = invoice_number(rng)
     issued = random_date(rng)
     right_x = width // 2 + rng.randint(40, 140)
     canvas.labelled((right_x, y), inv_label, inv, body, field_name="invoice_number")
-    canvas.labelled((right_x, y + int(body.size * 1.8)), date_label, format_date(rng, issued), body, field_name="date")
+    canvas.labelled(
+        (right_x, y + int(body.size * 1.8)),
+        date_label,
+        format_date(rng, issued),
+        body,
+        field_name="date",
+    )
     if rng.random() < 0.6:
         due = issued + timedelta(days=rng.choice([7, 15, 30, 45]))
-        canvas.labelled((right_x, y + int(body.size * 3.6)), "Due Date:", format_date(rng, due), body, field_name=None)
+        canvas.labelled(
+            (right_x, y + int(body.size * 3.6)),
+            "Due Date:",
+            format_date(rng, due),
+            body,
+            field_name=None,
+        )
 
-    customer_label = rng.choice(["Bill To:", "Billed To:", "To,", "Customer:", "Sold To:", "M/s."])
+    customer_label = rng.choice(
+        ["Bill To:", "Billed To:", "To,", "Customer:", "Sold To:", "M/s."]
+    )
     customer = rng.choice([person_name(rng), business_name(rng)])
     below = rng.random() < 0.5
-    canvas.labelled((margin, y), customer_label, customer, body, field_name="customer_name", below=below)
+    canvas.labelled(
+        (margin, y),
+        customer_label,
+        customer,
+        body,
+        field_name="customer_name",
+        below=below,
+    )
     y_addr = y + int(body.size * (3.2 if below else 1.8))
     canvas.text((margin, y_addr), address(rng), small)
     y = y_addr + int(small.size * 2.4) + int(body.size * 1.6)
     if rng.random() < 0.4:
-        canvas.labelled((margin, y), "PO No:", f"PO-{rng.randint(1000, 99999)}", small, field_name=None)
+        canvas.labelled(
+            (margin, y),
+            "PO No:",
+            f"PO-{rng.randint(1000, 99999)}",
+            small,
+            field_name=None,
+        )
         y += int(small.size * 2)
 
     # Items table
     canvas.hline(y, margin, width - margin)
     y += 12
     cols = [margin, int(width * 0.55), int(width * 0.68), width - margin]
-    for x, heading, anchor in zip(cols, ["Description", "Qty", "Rate", "Amount"], ["la", "la", "la", "ra"]):
+    for x, heading, anchor in zip(
+        cols, ["Description", "Qty", "Rate", "Amount"], ["la", "la", "la", "ra"]
+    ):
         canvas.text((x, y), heading, canvas.font(body.size, bold=True), anchor=anchor)
     y += int(body.size * 1.6)
     canvas.hline(y, margin, width - margin)
@@ -478,7 +517,11 @@ def render_invoice(canvas: Canvas) -> None:
     tax = round(subtotal * rate_pct / 100.0, 2)
     total = round(subtotal + tax, 2)
     rows: list[tuple[str, str, str | None]] = [
-        (rng.choice(["Subtotal", "Sub Total:", "Net Amount", "Taxable Value"]), fmt(subtotal), "subtotal")
+        (
+            rng.choice(["Subtotal", "Sub Total:", "Net Amount", "Taxable Value"]),
+            fmt(subtotal),
+            "subtotal",
+        )
     ]
     tax_style = rng.random()
     if tax_style < 0.35 and rate_pct:
@@ -495,15 +538,45 @@ def render_invoice(canvas: Canvas) -> None:
         rows.append((tax_label, fmt(tax), "tax_amount"))
     if rng.random() < 0.2:
         rows.append(("Round Off", "0.00", None))
-    rows.append((rng.choice(["Total", "Grand Total", "Total Amount", "Amount Due", "TOTAL", "Balance Due"]), fmt(total), "total_amount"))
+    rows.append(
+        (
+            rng.choice(
+                [
+                    "Total",
+                    "Grand Total",
+                    "Total Amount",
+                    "Amount Due",
+                    "TOTAL",
+                    "Balance Due",
+                ]
+            ),
+            fmt(total),
+            "total_amount",
+        )
+    )
     label_x = int(width * rng.uniform(0.5, 0.62))
-    y = _amount_block(canvas, x_label=label_x, x_value=width - margin, y=y, font=body, rows=rows)
+    y = _amount_block(
+        canvas, x_label=label_x, x_value=width - margin, y=y, font=body, rows=rows
+    )
 
     y += 30
     if rng.random() < 0.6:
-        canvas.text((margin, y), rng.choice(["Thank you for your business!", "Terms: Payment due within 30 days.", "E. & O.E.", "Goods once sold will not be taken back."]), small)
+        canvas.text(
+            (margin, y),
+            rng.choice(
+                [
+                    "Thank you for your business!",
+                    "Terms: Payment due within 30 days.",
+                    "E. & O.E.",
+                    "Goods once sold will not be taken back.",
+                ]
+            ),
+            small,
+        )
     if rng.random() < 0.5:
-        canvas.text((width - margin, y + 90), "Authorised Signatory", small, anchor="ra")
+        canvas.text(
+            (width - margin, y + 90), "Authorised Signatory", small, anchor="ra"
+        )
 
 
 def render_receipt(canvas: Canvas) -> None:
@@ -521,13 +594,22 @@ def render_receipt(canvas: Canvas) -> None:
     center = width // 2
     y = margin
 
-    canvas.text((center, y), business_name(rng), head, field_name="vendor_name", anchor="ma")
+    canvas.text(
+        (center, y), business_name(rng), head, field_name="vendor_name", anchor="ma"
+    )
     y += int(head.size * 1.5)
     canvas.text((center, y), address(rng), body, anchor="ma")
     y += int(body.size * 1.5)
     canvas.text((center, y), f"Tel: {phone(rng)}", body, anchor="ma")
     y += int(body.size * 2)
-    canvas.text((center, y), rng.choice(["CASH RECEIPT", "SALES RECEIPT", "RECEIPT", "Retail Invoice", "Cash Bill"]), canvas.font(body.size + 4, bold=True), anchor="ma")
+    canvas.text(
+        (center, y),
+        rng.choice(
+            ["CASH RECEIPT", "SALES RECEIPT", "RECEIPT", "Retail Invoice", "Cash Bill"]
+        ),
+        canvas.font(body.size + 4, bold=True),
+        anchor="ma",
+    )
     y += int(body.size * 2)
 
     issued = random_date(rng)
@@ -537,9 +619,19 @@ def render_receipt(canvas: Canvas) -> None:
         canvas.labelled((margin, y), "Date:", date_text, body, field_name="date")
         canvas.text((width - margin, y), f"Time: {time_text}", body, anchor="ra")
     else:
-        canvas.labelled((margin, y), rng.choice(["Date:", "Dt:"]), date_text, body, field_name="date")
+        canvas.labelled(
+            (margin, y),
+            rng.choice(["Date:", "Dt:"]),
+            date_text,
+            body,
+            field_name="date",
+        )
         y += int(body.size * 1.5)
-        canvas.text((margin, y), f"Bill No: {rng.randint(100, 99999)}   Cashier: {rng.choice(_FIRST)}", body)
+        canvas.text(
+            (margin, y),
+            f"Bill No: {rng.randint(100, 99999)}   Cashier: {rng.choice(_FIRST)}",
+            body,
+        )
     y += int(body.size * 1.8)
     canvas.text((margin, y), "-" * 40, body)
     y += int(body.size * 1.4)
@@ -559,15 +651,43 @@ def render_receipt(canvas: Canvas) -> None:
     total = round(subtotal + tax, 2)
     rows = [
         (rng.choice(["Subtotal", "Sub Total", "Net Total"]), fmt(subtotal), "subtotal"),
-        (rng.choice([f"GST {rate_pct}%", "Tax", f"VAT {rate_pct}%", "Sales Tax"]), fmt(tax), "tax_amount"),
-        (rng.choice(["TOTAL", "Total", "Grand Total", "Net Payable"]), fmt(total), "total_amount"),
+        (
+            rng.choice([f"GST {rate_pct}%", "Tax", f"VAT {rate_pct}%", "Sales Tax"]),
+            fmt(tax),
+            "tax_amount",
+        ),
+        (
+            rng.choice(["TOTAL", "Total", "Grand Total", "Net Payable"]),
+            fmt(total),
+            "total_amount",
+        ),
     ]
-    y = _amount_block(canvas, x_label=margin, x_value=width - margin, y=y, font=body, rows=rows)
+    y = _amount_block(
+        canvas, x_label=margin, x_value=width - margin, y=y, font=body, rows=rows
+    )
     if rng.random() < 0.5:
         paid = math.ceil(total / 100.0) * 100
-        y = _amount_block(canvas, x_label=margin, x_value=width - margin, y=y, font=body, rows=[("Cash", fmt(paid), None), ("Change Due", fmt(paid - total), None)])
+        y = _amount_block(
+            canvas,
+            x_label=margin,
+            x_value=width - margin,
+            y=y,
+            font=body,
+            rows=[("Cash", fmt(paid), None), ("Change Due", fmt(paid - total), None)],
+        )
     y += 20
-    canvas.text((center, y), rng.choice(["Thank you for your purchase!", "Thank you, visit again", "Have a nice day"]), body, anchor="ma")
+    canvas.text(
+        (center, y),
+        rng.choice(
+            [
+                "Thank you for your purchase!",
+                "Thank you, visit again",
+                "Have a nice day",
+            ]
+        ),
+        body,
+        anchor="ma",
+    )
 
 
 def render_application_form(canvas: Canvas) -> None:
@@ -577,34 +697,116 @@ def render_application_form(canvas: Canvas) -> None:
     body = canvas.font(rng.randint(24, 30))
     head = canvas.font(rng.randint(36, 48), bold=True)
     y = margin
-    org = business_name(rng) if rng.random() < 0.5 else f"{rng.choice(_CITIES)} {rng.choice(['Co-operative Bank', 'Club', 'University', 'Municipal Office', 'Housing Society'])}"
+    org = (
+        business_name(rng)
+        if rng.random() < 0.5
+        else f"{rng.choice(_CITIES)} {rng.choice(['Co-operative Bank', 'Club', 'University', 'Municipal Office', 'Housing Society'])}"
+    )
     canvas.text((width // 2, y), org, head, anchor="ma")
     y += int(head.size * 1.5)
-    canvas.text((width // 2, y), rng.choice(["APPLICATION FORM", "Membership Application Form", "Loan Application Form", "Job Application Form", "Admission Application"]), canvas.font(body.size + 8, bold=True), anchor="ma")
+    canvas.text(
+        (width // 2, y),
+        rng.choice(
+            [
+                "APPLICATION FORM",
+                "Membership Application Form",
+                "Loan Application Form",
+                "Job Application Form",
+                "Admission Application",
+            ]
+        ),
+        canvas.font(body.size + 8, bold=True),
+        anchor="ma",
+    )
     y += int(body.size * 2.5)
-    canvas.text((margin, y), rng.choice(["Please complete in BLOCK LETTERS.", "Please fill all fields.", "Please print clearly."]), body)
+    canvas.text(
+        (margin, y),
+        rng.choice(
+            [
+                "Please complete in BLOCK LETTERS.",
+                "Please fill all fields.",
+                "Please print clearly.",
+            ]
+        ),
+        body,
+    )
     y += int(body.size * 2.2)
 
     entries: list[tuple[str, str, str | None]] = [
-        (rng.choice(["Application No:", "Application ID:", "Form No:", "Registration No:"]), id_number(rng, "app"), "id_number"),
-        (rng.choice(["Applicant Name:", "Full Name:", "Name of Applicant:", "Name:"]), person_name(rng), "customer_name"),
+        (
+            rng.choice(
+                ["Application No:", "Application ID:", "Form No:", "Registration No:"]
+            ),
+            id_number(rng, "app"),
+            "id_number",
+        ),
+        (
+            rng.choice(
+                ["Applicant Name:", "Full Name:", "Name of Applicant:", "Name:"]
+            ),
+            person_name(rng),
+            "customer_name",
+        ),
         ("Date of Birth:", format_date(rng, random_date(rng, 1960, 2005)), None),
         ("Address:", address(rng), None),
         ("Phone:", phone(rng), None),
-        ("Email:", f"{rng.choice(_FIRST).lower()}.{rng.choice(_LAST).lower()}@example.com", None),
-        (rng.choice(["Occupation:", "Position Applied For:", "Course:", "Membership Type:"]), rng.choice(["Engineer", "Teacher", "Business", "Student", "Accountant", "Annual", "B.Com"]), None),
-        (rng.choice(["Date of Application:", "Application Date:", "Date:", "Date Submitted:"]), format_date(rng, random_date(rng)), "date"),
+        (
+            "Email:",
+            f"{rng.choice(_FIRST).lower()}.{rng.choice(_LAST).lower()}@example.com",
+            None,
+        ),
+        (
+            rng.choice(
+                ["Occupation:", "Position Applied For:", "Course:", "Membership Type:"]
+            ),
+            rng.choice(
+                [
+                    "Engineer",
+                    "Teacher",
+                    "Business",
+                    "Student",
+                    "Accountant",
+                    "Annual",
+                    "B.Com",
+                ]
+            ),
+            None,
+        ),
+        (
+            rng.choice(
+                [
+                    "Date of Application:",
+                    "Application Date:",
+                    "Date:",
+                    "Date Submitted:",
+                ]
+            ),
+            format_date(rng, random_date(rng)),
+            "date",
+        ),
     ]
     first, rest = entries[:2], entries[2:]
     rng.shuffle(rest)
     below = rng.random() < 0.3
     for label, value, name in first + rest:
-        canvas.labelled((margin, y), label, value, body, field_name=name, below=below, gap=rng.randint(14, 60))
+        canvas.labelled(
+            (margin, y),
+            label,
+            value,
+            body,
+            field_name=name,
+            below=below,
+            gap=rng.randint(14, 60),
+        )
         y += int(body.size * (3.6 if below else 2.2))
         if rng.random() < 0.5:
             canvas.hline(y - int(body.size * 0.5), margin, width - margin)
     y += 30
-    canvas.text((margin, y), "Declaration: I hereby declare that the above information is true.", canvas.font(max(18, body.size - 4)))
+    canvas.text(
+        (margin, y),
+        "Declaration: I hereby declare that the above information is true.",
+        canvas.font(max(18, body.size - 4)),
+    )
     y += 110
     canvas.text((margin, y), "Signature of Applicant", body)
     canvas.text((width - margin, y), "For Office Use Only", body, anchor="ra")
@@ -626,7 +828,12 @@ def render_id_card(canvas: Canvas) -> None:
         ]
     )
     y = margin
-    canvas.text((width // 2, y), title, head if len(title) < 30 else canvas.font(body.size + 4, bold=True), anchor="ma")
+    canvas.text(
+        (width // 2, y),
+        title,
+        head if len(title) < 30 else canvas.font(body.size + 4, bold=True),
+        anchor="ma",
+    )
     y += int(head.size * 2)
     # Photo placeholder
     photo = (margin, y, margin + int(width * 0.22), y + int(width * 0.28))
@@ -641,8 +848,16 @@ def render_id_card(canvas: Canvas) -> None:
     }[kind]
     entries: list[tuple[str, str, str | None]] = [
         ("Name:", person_name(rng).upper(), "customer_name"),
-        (rng.choice(["Father's Name:", "S/O:", "Nationality:"]), person_name(rng).upper() if kind != "passport" else "INDIAN", None),
-        (rng.choice(["Date of Birth:", "DOB:"]), format_date(rng, random_date(rng, 1955, 2006)), "date"),
+        (
+            rng.choice(["Father's Name:", "S/O:", "Nationality:"]),
+            person_name(rng).upper() if kind != "passport" else "INDIAN",
+            None,
+        ),
+        (
+            rng.choice(["Date of Birth:", "DOB:"]),
+            format_date(rng, random_date(rng, 1955, 2006)),
+            "date",
+        ),
         (id_label, id_number(rng, kind), "id_number"),
     ]
     if kind in {"passport", "dl"}:
@@ -654,13 +869,23 @@ def render_id_card(canvas: Canvas) -> None:
     if rng.random() < 0.3:
         entries[0], entries[3] = entries[3], entries[0]
     for label, value, name in entries:
-        canvas.labelled((x, y), label, value, body, field_name=name, gap=rng.randint(12, 30))
+        canvas.labelled(
+            (x, y), label, value, body, field_name=name, gap=rng.randint(12, 30)
+        )
         y += int(body.size * 2)
     y = max(y, photo[3]) + 40
-    canvas.text((margin, y), f"Address: {address(rng)}", canvas.font(max(18, body.size - 6)))
+    canvas.text(
+        (margin, y), f"Address: {address(rng)}", canvas.font(max(18, body.size - 6))
+    )
     if kind == "passport" and rng.random() < 0.7:
         mrz = "P<IND" + "<" * 39
-        canvas.text((margin, height - margin - 40), mrz[:44], canvas.font(26, path=next((p for p in canvas.fonts if "Mono" in p.name), None)))
+        canvas.text(
+            (margin, height - margin - 40),
+            mrz[:44],
+            canvas.font(
+                26, path=next((p for p in canvas.fonts if "Mono" in p.name), None)
+            ),
+        )
 
 
 TEMPLATES = {
@@ -669,7 +894,12 @@ TEMPLATES = {
     "APPLICATION_FORM": (render_application_form, (1240, 1754)),
     "IDENTITY_DOC": (render_id_card, (1300, 860)),
 }
-TYPE_WEIGHTS = {"INVOICE": 0.35, "RECEIPT": 0.30, "APPLICATION_FORM": 0.15, "IDENTITY_DOC": 0.20}
+TYPE_WEIGHTS = {
+    "INVOICE": 0.35,
+    "RECEIPT": 0.30,
+    "APPLICATION_FORM": 0.15,
+    "IDENTITY_DOC": 0.20,
+}
 
 
 # --------------------------------------------------------------------------
@@ -682,15 +912,28 @@ def degrade(image: Image.Image, rng: random.Random) -> Image.Image:
     if rng.random() < 0.45:
         # Photo of paper on a table: pad with a textured background.
         pad = rng.randint(30, 120)
-        bg_tone = rng.choice([(120, 85, 55), (70, 70, 75), (150, 140, 125), (40, 40, 45)])
+        bg_tone = rng.choice(
+            [(120, 85, 55), (70, 70, 75), (150, 140, 125), (40, 40, 45)]
+        )
         background = Image.new("RGB", (width + 2 * pad, height + 2 * pad), bg_tone)
-        noise = np.random.default_rng(rng.randint(0, 2**31)).normal(0, 12, (height + 2 * pad, width + 2 * pad, 1))
-        background = Image.fromarray(np.clip(np.asarray(background, dtype=np.float32) + noise, 0, 255).astype(np.uint8))
+        noise = np.random.default_rng(rng.randint(0, 2**31)).normal(
+            0, 12, (height + 2 * pad, width + 2 * pad, 1)
+        )
+        background = Image.fromarray(
+            np.clip(np.asarray(background, dtype=np.float32) + noise, 0, 255).astype(
+                np.uint8
+            )
+        )
         background.paste(image, (pad, pad))
         image = background
         width, height = image.size
     if rng.random() < 0.55:
-        image = image.rotate(rng.uniform(-3.0, 3.0), resample=Image.Resampling.BICUBIC, expand=True, fillcolor=(235, 235, 235))
+        image = image.rotate(
+            rng.uniform(-3.0, 3.0),
+            resample=Image.Resampling.BICUBIC,
+            expand=True,
+            fillcolor=(235, 235, 235),
+        )
     array = np.asarray(image, dtype=np.float32)
     if rng.random() < 0.5:
         # Uneven illumination / shadow gradient.
@@ -699,13 +942,18 @@ def degrade(image: Image.Image, rng: random.Random) -> Image.Image:
         gy = np.linspace(rng.uniform(0.75, 1.0), rng.uniform(0.85, 1.05), h)
         array *= np.outer(gy, gx)[..., None]
     if rng.random() < 0.6:
-        array += np.random.default_rng(rng.randint(0, 2**31)).normal(0, rng.uniform(2, 9), array.shape)
+        array += np.random.default_rng(rng.randint(0, 2**31)).normal(
+            0, rng.uniform(2, 9), array.shape
+        )
     image = Image.fromarray(np.clip(array, 0, 255).astype(np.uint8))
     if rng.random() < 0.4:
         image = image.filter(ImageFilter.GaussianBlur(rng.uniform(0.4, 1.2)))
     if rng.random() < 0.3:
         scale = rng.uniform(0.6, 0.85)
-        small = image.resize((int(image.width * scale), int(image.height * scale)), Image.Resampling.BILINEAR)
+        small = image.resize(
+            (int(image.width * scale), int(image.height * scale)),
+            Image.Resampling.BILINEAR,
+        )
         image = small.resize(image.size, Image.Resampling.BILINEAR)
     if rng.random() < 0.25:
         # Burned-in camera timestamp overlay (must be labelled O).
@@ -716,7 +964,14 @@ def degrade(image: Image.Image, rng: random.Random) -> Image.Image:
             font = ImageFont.truetype("DejaVuSans.ttf", font_size)
         except OSError:
             font = ImageFont.load_default(font_size)
-        draw.text((20, image.height - font_size - 25), stamp, font=font, fill=(250, 250, 250), stroke_width=2, stroke_fill=(30, 30, 30))
+        draw.text(
+            (20, image.height - font_size - 25),
+            stamp,
+            font=font,
+            fill=(250, 250, 250),
+            stroke_width=2,
+            stroke_fill=(30, 30, 30),
+        )
     return image
 
 
@@ -770,7 +1025,9 @@ def align_labels(
                 y0 = min(boxes[i][1] for i in range(start, end))
                 x1 = max(boxes[i][2] for i in range(start, end))
                 y1 = max(boxes[i][3] for i in range(start, end))
-                distance = math.hypot((x0 + x1) / 2 - expected_cx, (y0 + y1) / 2 - expected_cy)
+                distance = math.hypot(
+                    (x0 + x1) / 2 - expected_cx, (y0 + y1) / 2 - expected_cy
+                )
                 if distance > 120:
                     continue
                 key = (ratio, -distance, start, end)
@@ -791,7 +1048,9 @@ def align_labels(
 # --------------------------------------------------------------------------
 
 
-def generate_one(index: int, seed: int, out_dir: str, font_paths: list[str]) -> dict[str, Any] | None:
+def generate_one(
+    index: int, seed: int, out_dir: str, font_paths: list[str]
+) -> dict[str, Any] | None:
     from app.config import get_settings
     from app.pipeline.ocr_engine import extract_document
     from app.pipeline.preprocess import preprocess_document
@@ -873,12 +1132,21 @@ def generate_one(index: int, seed: int, out_dir: str, font_paths: list[str]) -> 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("--out", type=Path, default=BACKEND_DIR / "data" / "synthetic")
     parser.add_argument("--count", type=int, default=1500)
     parser.add_argument("--seed", type=int, default=13)
-    parser.add_argument("--start-index", type=int, default=0, help="offset for ids (to append a held-out set)")
-    parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
+    parser.add_argument(
+        "--start-index",
+        type=int,
+        default=0,
+        help="offset for ids (to append a held-out set)",
+    )
+    parser.add_argument(
+        "--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2)
+    )
     parser.add_argument("--fonts-dir", type=Path, default=None)
     parser.add_argument(
         "--max-missing",
@@ -887,21 +1155,34 @@ def main() -> None:
         help="drop samples where more than this many fields could not be aligned to OCR words",
     )
     args = parser.parse_args()
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s"
+    )
     logging.getLogger("app").setLevel(logging.WARNING)
 
     fonts = discover_fonts(args.fonts_dir)
     if not fonts:
-        LOGGER.warning("No TrueType fonts found; using Pillow's default font (low variety)")
+        LOGGER.warning(
+            "No TrueType fonts found; using Pillow's default font (low variety)"
+        )
     LOGGER.info("Using %d fonts", len(fonts))
     (args.out / "images").mkdir(parents=True, exist_ok=True)
     dataset_path = args.out / "dataset.jsonl"
 
     kept = dropped = 0
     missing_counts: dict[str, int] = {}
-    with dataset_path.open("a", encoding="utf-8") as handle, ProcessPoolExecutor(max_workers=args.workers) as pool:
+    with (
+        dataset_path.open("a", encoding="utf-8") as handle,
+        ProcessPoolExecutor(max_workers=args.workers) as pool,
+    ):
         futures = [
-            pool.submit(generate_one, args.start_index + i, args.seed, str(args.out), [str(f) for f in fonts])
+            pool.submit(
+                generate_one,
+                args.start_index + i,
+                args.seed,
+                str(args.out),
+                [str(f) for f in fonts],
+            )
             for i in range(args.count)
         ]
         for done, future in enumerate(as_completed(futures), start=1):
@@ -918,7 +1199,13 @@ def main() -> None:
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
             kept += 1
             if done % 100 == 0:
-                LOGGER.info("%d/%d processed (kept %d, dropped %d)", done, args.count, kept, dropped)
+                LOGGER.info(
+                    "%d/%d processed (kept %d, dropped %d)",
+                    done,
+                    args.count,
+                    kept,
+                    dropped,
+                )
     LOGGER.info("Done: kept %d, dropped %d -> %s", kept, dropped, dataset_path)
     LOGGER.info("Fields OCR could not align (per field): %s", missing_counts)
 

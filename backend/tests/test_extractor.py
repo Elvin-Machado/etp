@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from itertools import pairwise
+
 from app.enums import SCHEMA_FIELDS_BY_TYPE, DocumentType, FieldSource
 from app.pipeline.extractor import (
     ExtractedField,
@@ -99,9 +101,16 @@ def _ocr(lines) -> DocumentOCR:
     return DocumentOCR(pages=[page])
 
 
-def _field(name: str, value: str, confidence: float, source: FieldSource) -> ExtractedField:
+def _field(
+    name: str, value: str, confidence: float, source: FieldSource
+) -> ExtractedField:
     return ExtractedField(
-        field_name=name, value=value, confidence=confidence, bbox=None, page=1, source=source
+        field_name=name,
+        value=value,
+        confidence=confidence,
+        bbox=None,
+        page=1,
+        source=source,
     )
 
 
@@ -134,8 +143,12 @@ def test_labelled_date_is_still_found_next_to_an_overlay() -> None:
 
 def test_large_letterhead_vendor_can_pass_threshold_but_plain_line_cannot() -> None:
     body = [_line(f"Item {n} 10.00", 400 + n * 30, 420 + n * 30) for n in range(6)]
-    big = extract_heuristic(_ocr([_line("ACME SUPPLIES", 40, 100), *body]), DocumentType.RECEIPT)
-    plain = extract_heuristic(_ocr([_line("ACME SUPPLIES", 40, 60), *body]), DocumentType.RECEIPT)
+    big = extract_heuristic(
+        _ocr([_line("ACME SUPPLIES", 40, 100), *body]), DocumentType.RECEIPT
+    )
+    plain = extract_heuristic(
+        _ocr([_line("ACME SUPPLIES", 40, 60), *body]), DocumentType.RECEIPT
+    )
     assert big.fields["vendor_name"].value == "ACME SUPPLIES"
     assert big.fields["vendor_name"].confidence >= 0.85
     assert plain.fields["vendor_name"].confidence < 0.85
@@ -162,7 +175,11 @@ def test_merge_keeps_fields_found_by_only_one_source() -> None:
 
     merged, _ = merge_extractions(
         {"total_amount": _field("total_amount", "1,200.00", 0.9, FieldSource.LAYOUTLM)},
-        {"invoice_number": _field("invoice_number", "INV-1", 0.88, FieldSource.HEURISTIC)},
+        {
+            "invoice_number": _field(
+                "invoice_number", "INV-1", 0.88, FieldSource.HEURISTIC
+            )
+        },
     )
     assert merged["total_amount"].source is FieldSource.LAYOUTLM
     assert merged["invoice_number"].value == "INV-1"
@@ -173,7 +190,11 @@ def test_merge_agreement_boosts_confidence() -> None:
     from app.pipeline.extractor import merge_extractions
 
     merged, notes = merge_extractions(
-        {"total_amount": _field("total_amount", "₹1,200.00", 0.8, FieldSource.LAYOUTLM)},
+        {
+            "total_amount": _field(
+                "total_amount", "₹1,200.00", 0.8, FieldSource.LAYOUTLM
+            )
+        },
         {"total_amount": _field("total_amount", "1200", 0.8, FieldSource.HEURISTIC)},
     )
     field = merged["total_amount"]
@@ -186,7 +207,11 @@ def test_merge_disagreement_is_penalised() -> None:
     from app.pipeline.extractor import DISAGREEMENT_PENALTY, merge_extractions
 
     merged, notes = merge_extractions(
-        {"total_amount": _field("total_amount", "1,200.00", 0.95, FieldSource.LAYOUTLM)},
+        {
+            "total_amount": _field(
+                "total_amount", "1,200.00", 0.95, FieldSource.LAYOUTLM
+            )
+        },
         {"total_amount": _field("total_amount", "200.00", 0.9, FieldSource.HEURISTIC)},
     )
     field = merged["total_amount"]
@@ -206,4 +231,4 @@ def test_word_windows_cover_every_word_with_overlap() -> None:
     for start, end in windows:
         covered.update(range(start, end))
     assert covered == set(range(520))
-    assert all(b[0] < a[1] for a, b in zip(windows, windows[1:], strict=False))
+    assert all(b[0] < a[1] for a, b in pairwise(windows))

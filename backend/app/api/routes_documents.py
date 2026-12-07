@@ -877,9 +877,7 @@ def get_metrics(db: Session = Depends(get_db)) -> MetricsResponse:
     reviewed_credit = sum(
         sum(items) / len(items) for items in per_document.values() if items
     )
-    manual_minutes = round(
-        (auto_verified + reviewed_credit) * minutes_per_document, 2
-    )
+    manual_minutes = round((auto_verified + reviewed_credit) * minutes_per_document, 2)
 
     def rate(numerator: int, denominator: int) -> float:
         return round(numerator / denominator, 4) if denominator else 0.0
