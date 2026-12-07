@@ -6,6 +6,7 @@ import com.team6.idp.data.remote.dto.DocumentListDto
 import com.team6.idp.data.remote.dto.DocumentTypeUpdateDto
 import com.team6.idp.data.remote.dto.MetricsDto
 import com.team6.idp.data.remote.dto.ReviewRequestDto
+import com.team6.idp.data.remote.dto.SearchResponseDto
 import okhttp3.MultipartBody
 import okhttp3.ResponseBody
 import retrofit2.http.Body
@@ -35,6 +36,12 @@ interface IdpApi {
         @Query("document_type") documentType: String? = null,
         @Query("search") search: String? = null,
     ): DocumentListDto
+
+    @GET("search")
+    suspend fun searchDocuments(
+        @Query("q") query: String,
+        @Query("limit") limit: Int,
+    ): SearchResponseDto
 
     @GET("documents/{id}")
     suspend fun getDocument(

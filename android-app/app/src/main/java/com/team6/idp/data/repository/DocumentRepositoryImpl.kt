@@ -13,11 +13,12 @@ import com.team6.idp.data.remote.dto.ReviewRequestDto
 import com.team6.idp.domain.model.Document
 import com.team6.idp.domain.model.DocumentBatch
 import com.team6.idp.domain.model.DocumentType
-import com.team6.idp.domain.model.ExportedFile
 import com.team6.idp.domain.model.ExportFormat
+import com.team6.idp.domain.model.ExportedFile
 import com.team6.idp.domain.model.FieldEdit
 import com.team6.idp.domain.model.Metrics
 import com.team6.idp.domain.model.PendingUpload
+import com.team6.idp.domain.model.SearchResults
 import com.team6.idp.domain.repository.DocumentRepository
 import com.team6.idp.domain.repository.SettingsRepository
 import kotlinx.coroutines.CancellationException
@@ -138,6 +139,17 @@ class DocumentRepositoryImpl(
                 .updateDocumentType(id, DocumentTypeUpdateDto(documentType = type.apiValue))
                 .toDomain(settingsRepository)
                 ?: throw IOException("The backend returned an invalid document")
+        }
+    }
+
+    override suspend fun searchDocuments(
+        query: String,
+        limit: Int,
+    ): Result<SearchResults> = safeCall {
+        withContext(Dispatchers.IO) {
+            apiProvider.api()
+                .searchDocuments(query = query, limit = limit)
+                .toDomain(query, settingsRepository)
         }
     }
 

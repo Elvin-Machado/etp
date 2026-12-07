@@ -14,6 +14,7 @@ import com.team6.idp.domain.usecase.GetDocumentUseCase
 import com.team6.idp.domain.usecase.GetDocumentsUseCase
 import com.team6.idp.domain.usecase.GetMetricsUseCase
 import com.team6.idp.domain.usecase.ReviewDocumentUseCase
+import com.team6.idp.domain.usecase.SearchDocumentsUseCase
 import com.team6.idp.domain.usecase.UpdateDocumentTypeUseCase
 import com.team6.idp.domain.usecase.UploadDocumentsUseCase
 
@@ -50,6 +51,7 @@ class AppContainer(context: Context) {
     val reviewDocument: ReviewDocumentUseCase = ReviewDocumentUseCase(documentRepository)
     val updateDocumentType: UpdateDocumentTypeUseCase =
         UpdateDocumentTypeUseCase(documentRepository)
+    val searchDocuments: SearchDocumentsUseCase = SearchDocumentsUseCase(documentRepository)
     val getMetrics: GetMetricsUseCase = GetMetricsUseCase(documentRepository)
     val exportDocument: ExportDocumentUseCase = ExportDocumentUseCase(documentRepository)
 }

@@ -208,3 +208,26 @@ class ErrorResponse(BaseModel):
     detail: str
     code: str | None = None
     context: dict[str, Any] | None = None
+
+
+class SearchFieldValue(BaseModel):
+    field_name: str
+    value: str
+
+
+class SearchResult(BaseModel):
+    """One document matching a search query, with the line that matched."""
+
+    document: DocumentSummary
+    score: float = Field(ge=0.0, le=1.0)
+    snippet: str
+    matched_field: str | None = None
+    match_type: str
+    key_fields: list[SearchFieldValue] = Field(default_factory=list)
+
+
+class SearchResponse(BaseModel):
+    query: str
+    mode: str
+    total: int = Field(ge=0)
+    items: list[SearchResult] = Field(default_factory=list)

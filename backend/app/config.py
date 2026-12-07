@@ -96,6 +96,14 @@ class Settings(BaseSettings):
     enable_layoutlm_classifier: bool = True
     classifier_checkpoint_path: Path = BASE_DIR / "models" / "layoutlmv3-idp-cls"
 
+    # --- Search ----------------------------------------------------------
+    # Meaning-based ("context") search embeds each document's lines with a
+    # small sentence-embedding model. Disable to use keyword matching only.
+    enable_semantic_search: bool = True
+    search_model_name: str = "sentence-transformers/all-MiniLM-L6-v2"
+    search_device: str = "cpu"
+    search_max_candidates: int = Field(default=2000, ge=10, le=100_000)
+
     # --- Business metrics ------------------------------------------------
     manual_minutes_per_document: float = Field(default=6.0, ge=0.0)
 

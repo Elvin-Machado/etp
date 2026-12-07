@@ -203,3 +203,38 @@ enum class ExportFormat(
         label = "CSV file",
     ),
 }
+
+/** How a search result matched the query. */
+enum class SearchMatchType(val label: String) {
+    KEYWORD("Word match"),
+    AMOUNT("Amount match"),
+    DATE("Date match"),
+    RELATED("Related"),
+    ;
+
+    companion object {
+        fun fromApi(value: String?): SearchMatchType = when (value?.lowercase()) {
+            "amount" -> AMOUNT
+            "date" -> DATE
+            "related", "semantic" -> RELATED
+            else -> KEYWORD
+        }
+    }
+}
+
+data class SearchResult(
+    val document: Document,
+    val score: Double,
+    val snippet: String,
+    val matchedField: String?,
+    val matchType: SearchMatchType,
+    /** Field name to value, in the order the server lists them. */
+    val keyFields: List<Pair<String, String>>,
+)
+
+data class SearchResults(
+    val query: String,
+    /** True when the server used meaning-based (semantic) matching. */
+    val semantic: Boolean,
+    val items: List<SearchResult>,
+)

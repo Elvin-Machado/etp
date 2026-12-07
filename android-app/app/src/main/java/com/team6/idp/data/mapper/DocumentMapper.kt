@@ -4,6 +4,7 @@ import com.team6.idp.data.remote.dto.BatchProcessDto
 import com.team6.idp.data.remote.dto.DocumentDto
 import com.team6.idp.data.remote.dto.ExtractedFieldDto
 import com.team6.idp.data.remote.dto.MetricsDto
+import com.team6.idp.data.remote.dto.SearchResponseDto
 import com.team6.idp.data.remote.dto.ValidationDto
 import com.team6.idp.data.remote.dto.ValidationIssueDto
 import com.team6.idp.data.remote.dto.ValidationRuleDto
@@ -14,6 +15,9 @@ import com.team6.idp.domain.model.DocumentType
 import com.team6.idp.domain.model.ExtractedField
 import com.team6.idp.domain.model.IssueSeverity
 import com.team6.idp.domain.model.Metrics
+import com.team6.idp.domain.model.SearchMatchType
+import com.team6.idp.domain.model.SearchResult
+import com.team6.idp.domain.model.SearchResults
 import com.team6.idp.domain.model.ValidationIssue
 import com.team6.idp.domain.model.ValidationResult
 import com.team6.idp.domain.model.ValidationRule
@@ -131,3 +135,24 @@ fun MetricsDto.toDomain(): Metrics = Metrics(
     estimatedManualHoursSaved = estimatedManualHoursSaved ?: 0.0,
     confidenceThreshold = confidenceThreshold ?: 0.85,
 )
+
+fun SearchResponseDto.toDomain(query: String, settings: SettingsRepository): SearchResults =
+    SearchResults(
+        query = this.query ?: query,
+        semantic = mode.equals("semantic", ignoreCase = true),
+        items = items.orEmpty().mapNotNull { item ->
+            val document = item.document?.toDomain(settings) ?: return@mapNotNull null
+            SearchResult(
+                document = document,
+                score = item.score ?: 0.0,
+                snippet = item.snippet.orEmpty(),
+                matchedField = item.matchedField,
+                matchType = SearchMatchType.fromApi(item.matchType),
+                keyFields = item.keyFields.orEmpty().mapNotNull { field ->
+                    val name = field.fieldName ?: return@mapNotNull null
+                    val value = field.value?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                    name to value
+                },
+            )
+        },
+    )

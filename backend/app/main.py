@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
 from app.api.routes_documents import router as documents_router
+from app.api.routes_search import router as search_router
 from app.config import settings
 from app.database import (
     SessionLocal,
@@ -29,6 +30,7 @@ from app.database import (
 from app.pipeline.classifier import get_document_classifier
 from app.pipeline.extractor import get_extractor
 from app.schemas import HealthResponse
+from app.search import get_encoder
 
 logger = logging.getLogger("app.main")
 
@@ -82,6 +84,9 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
         and not classifier.load()
     ):
         logger.warning("Classifier model unavailable: %s", classifier.load_error)
+    encoder = get_encoder()
+    if encoder is not None and not encoder.load():
+        logger.warning("Semantic search unavailable; using keyword search only")
     try:
         yield
     finally:
@@ -134,6 +139,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONR
 
 
 app.include_router(documents_router, prefix=settings.api_v1_prefix)
+app.include_router(search_router, prefix=settings.api_v1_prefix)
 app.mount(
     "/files",
     StaticFiles(directory=str(settings.upload_dir)),

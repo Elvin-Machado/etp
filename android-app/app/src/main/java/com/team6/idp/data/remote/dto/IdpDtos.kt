@@ -123,3 +123,24 @@ data class FieldUpdateDto(
     @SerializedName("value") val value: String,
     @SerializedName("confidence") val confidence: Double = 1.0,
 )
+
+data class SearchResponseDto(
+    @SerializedName("query") val query: String? = null,
+    @SerializedName("mode") val mode: String? = null,
+    @SerializedName("total") val total: Int? = null,
+    @SerializedName("items") val items: List<SearchResultDto>? = null,
+)
+
+data class SearchResultDto(
+    @SerializedName("document") val document: DocumentDto? = null,
+    @SerializedName("score") val score: Double? = null,
+    @SerializedName("snippet") val snippet: String? = null,
+    @SerializedName("matched_field") val matchedField: String? = null,
+    @SerializedName("match_type") val matchType: String? = null,
+    @SerializedName("key_fields") val keyFields: List<SearchFieldValueDto>? = null,
+)
+
+data class SearchFieldValueDto(
+    @SerializedName("field_name") val fieldName: String? = null,
+    @SerializedName("value") val value: String? = null,
+)

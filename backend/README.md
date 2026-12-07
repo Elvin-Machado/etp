@@ -169,6 +169,7 @@ Base URL: `http://localhost:8000/api/v1`
 | `GET` | `/documents/{doc_id}` | Fields, latest validation, and full validation history |
 | `PATCH` | `/documents/{doc_id}/review` | Apply human edits and re-run validation |
 | `PATCH` | `/documents/{doc_id}/type` | Correct/confirm the document type and re-run validation |
+| `GET` | `/search?q=` | Context search by meaning, word, amount or date (`limit`, `status`, `document_type`) |
 | `GET` | `/export/csv` | Download verified documents as CSV |
 | `GET` | `/export/excel` | Download verified documents as XLSX |
 | `GET` | `/metrics` | Operational and business-value metrics |
@@ -245,6 +246,29 @@ also confirms the displayed document type. Optionally include `document_type`
 to correct a misclassification before revalidation, or call
 `PATCH /documents/{doc_id}/type` with `{"document_type": "INVOICE"}` first to
 swap in that type's schema fields for review.
+
+### Context search
+
+`GET /api/v1/search?q=electrical` ranks documents by their best-matching line
+among extracted fields, file name, document type and OCR text:
+
+- **Word match** – every query word, with prefix and typo tolerance
+  (`electric`, `electricl` → *Electrical*; `albrt` → OCR-glued *ALBERTSORT*).
+- **Amount / date match** – `1960`, `Rs 412.5`, `12/01/2027`, `january 2027`
+  are compared with parsed field values (dates are also indexed as words, so
+  month names work).
+- **Related** – meaning-based matches from the `all-MiniLM-L6-v2` sentence
+  embedding model (Apache-2.0, ~90 MB, downloaded on first start, runs on CPU):
+  `wiring` finds *Electrical Accessories*, `medicine` a pharmacy bill. A line
+  counts as related only if its similarity stands out from the query's
+  similarity to all indexed lines, and related matches always rank below real
+  word matches. Numbers and dates skip this step.
+
+Each result includes the matched snippet, the field it came from, the match
+type and key field values. Embeddings are cached per document in the
+`search_index` table and rebuilt automatically when a document's text or
+fields change (e.g. after review). Set `ENABLE_SEMANTIC_SEARCH=false` to use
+word, amount and date matching only.
 
 ### Metrics
 

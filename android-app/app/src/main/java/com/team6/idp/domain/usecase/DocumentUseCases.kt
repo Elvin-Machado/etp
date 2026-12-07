@@ -3,11 +3,12 @@ package com.team6.idp.domain.usecase
 import com.team6.idp.domain.model.Document
 import com.team6.idp.domain.model.DocumentBatch
 import com.team6.idp.domain.model.DocumentType
-import com.team6.idp.domain.model.ExportedFile
 import com.team6.idp.domain.model.ExportFormat
+import com.team6.idp.domain.model.ExportedFile
 import com.team6.idp.domain.model.FieldEdit
 import com.team6.idp.domain.model.Metrics
 import com.team6.idp.domain.model.PendingUpload
+import com.team6.idp.domain.model.SearchResults
 import com.team6.idp.domain.repository.DocumentRepository
 
 class UploadDocumentsUseCase(
@@ -60,4 +61,16 @@ class ExportDocumentUseCase(
 ) {
     suspend operator fun invoke(format: ExportFormat): Result<ExportedFile> =
         repository.downloadExport(format)
+}
+
+class SearchDocumentsUseCase(
+    private val repository: DocumentRepository,
+) {
+    suspend operator fun invoke(query: String): Result<SearchResults> {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) {
+            return Result.success(SearchResults(query = "", semantic = false, items = emptyList()))
+        }
+        return repository.searchDocuments(trimmed)
+    }
 }

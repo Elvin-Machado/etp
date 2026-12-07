@@ -9,8 +9,10 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -40,6 +42,8 @@ import com.team6.idp.presentation.queue.QueueScreen
 import com.team6.idp.presentation.queue.QueueViewModel
 import com.team6.idp.presentation.review.ReviewScreen
 import com.team6.idp.presentation.review.ReviewViewModel
+import com.team6.idp.presentation.search.SearchScreen
+import com.team6.idp.presentation.search.SearchViewModel
 import com.team6.idp.presentation.settings.BackendSettingsDialog
 import com.team6.idp.presentation.settings.SettingsViewModel
 import com.team6.idp.presentation.upload.UploadScreen
@@ -48,6 +52,7 @@ import com.team6.idp.presentation.upload.UploadViewModel
 private object Routes {
     const val UPLOAD = "upload"
     const val QUEUE = "queue"
+    const val SEARCH = "search"
     const val ANALYTICS = "analytics"
     const val REVIEW = "review/{documentId}"
 
@@ -73,6 +78,12 @@ private val tabs = listOf(
         label = "Queue",
         selectedIcon = Icons.AutoMirrored.Filled.List,
         unselectedIcon = Icons.AutoMirrored.Outlined.List,
+    ),
+    TabDestination(
+        route = Routes.SEARCH,
+        label = "Search",
+        selectedIcon = Icons.Filled.Search,
+        unselectedIcon = Icons.Outlined.Search,
     ),
     TabDestination(
         route = Routes.ANALYTICS,
@@ -169,6 +180,23 @@ fun IdpApp(container: AppContainer) {
                     },
                 )
                 QueueScreen(
+                    viewModel = viewModel,
+                    onOpenSettings = { showSettings = true },
+                    onDocumentClick = { documentId ->
+                        navController.navigate(Routes.review(documentId))
+                    },
+                )
+            }
+
+            composable(Routes.SEARCH) {
+                val viewModel: SearchViewModel = viewModel(
+                    factory = remember {
+                        SimpleViewModelFactory {
+                            SearchViewModel(container.searchDocuments)
+                        }
+                    },
+                )
+                SearchScreen(
                     viewModel = viewModel,
                     onOpenSettings = { showSettings = true },
                     onDocumentClick = { documentId ->

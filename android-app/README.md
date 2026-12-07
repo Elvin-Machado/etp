@@ -111,6 +111,18 @@ is enabled in the manifest for local demos.
   re-runs validation; if any rule fails, the document remains `NEEDS_REVIEW` and the
   remaining alerts are shown.
 
+### Search
+
+- Type any related word to find a processed document without opening the
+  spreadsheet: a vendor or customer name, an item, an invoice number, an amount
+  (`1960`), a date or month (`december 2026`), or a word with a related meaning
+  (`medicine` finds a pharmacy bill).
+- Results update as you type (350 ms debounce) and show vendor, date, total and
+  why the document matched, with query words highlighted. Meaning-only matches
+  are listed separately under **Related documents**.
+- Tap a result to open the full document and its fields; recent searches and
+  example queries are offered as chips.
+
 ### Analytics & Export
 
 - KPI cards: total documents, auto-verified rate (no human involved),
@@ -168,6 +180,7 @@ defensively, so backend additions do not crash older clients.
 | `GET` | `/documents/{id}` | Full document, fields, validation |
 | `PATCH` | `/documents/{id}/review` | Human corrections and approval |
 | `PATCH` | `/documents/{id}/type` | Correct/confirm the document type |
+| `GET` | `/search?q=` | Context search across processed documents |
 | `GET` | `/export/excel` | Consolidated XLSX report |
 | `GET` | `/export/csv` | Consolidated CSV report |
 | `GET` | `/metrics` | KPI metrics |

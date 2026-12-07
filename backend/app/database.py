@@ -22,6 +22,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -205,6 +206,29 @@ class ExtractedFieldRecord(Base):
     __table_args__ = (
         UniqueConstraint("document_id", "field_name", name="uq_document_field"),
         Index("ix_extracted_fields_name", "field_name"),
+    )
+
+
+class SearchIndexRecord(Base):
+    """Cached search lines and sentence embeddings for one document.
+
+    ``signature`` changes whenever the document's text or fields change, so
+    stale entries are rebuilt lazily on the next search.
+    """
+
+    __tablename__ = "search_index"
+
+    document_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("documents.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    signature: Mapped[str] = mapped_column(String(64), nullable=False)
+    model_name: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    lines: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    vectors: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=utc_now, onupdate=utc_now
     )
 
 
